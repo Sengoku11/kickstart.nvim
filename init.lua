@@ -39,23 +39,23 @@ vim.g.ai_cmp = true
 --  `:help option-list`
 --  `:help lua-options`
 --  `:help lua-options-guide`
-vim.o.confirm = true -- raise a dialog if performing and operation that would fail (like `:q`)
-vim.o.cursorline = true -- Show which line your cursor is on
-vim.o.inccommand = 'split' -- Preview substitutions live, as you type!
-vim.o.mouse = 'a' -- Enable mouse mode, can be useful for resizing splits for example!
-vim.o.number = true -- Make line numbers default
+vim.o.confirm = true        -- raise a dialog if performing and operation that would fail (like `:q`)
+vim.o.cursorline = true     -- Show which line your cursor is on
+vim.o.inccommand = 'split'  -- Preview substitutions live, as you type!
+vim.o.mouse = 'a'           -- Enable mouse mode, can be useful for resizing splits for example!
+vim.o.number = true         -- Make line numbers default
 vim.o.relativenumber = true -- You can also add relative line numbers, to help with jumping.
-vim.o.scrolloff = 10 -- Minimal number of screen lines to keep above and below the cursor.
-vim.o.showmode = false -- Don't show the mode, since it's already in the status line
-vim.o.signcolumn = 'yes' -- Keep signcolumn on by default
-vim.o.timeoutlen = 300 -- Decrease mapped sequence wait time
-vim.o.undofile = true -- Save undo history
-vim.o.updatetime = 250 -- Decrease update time
+vim.o.scrolloff = 10        -- Minimal number of screen lines to keep above and below the cursor.
+vim.o.showmode = false      -- Don't show the mode, since it's already in the status line
+vim.o.signcolumn = 'yes'    -- Keep signcolumn on by default
+vim.o.timeoutlen = 300      -- Decrease mapped sequence wait time
+vim.o.undofile = true       -- Save undo history
+vim.o.updatetime = 250      -- Decrease update time
 
 -- Soft wrap lines at word boundaries, preserving indentation
-vim.o.wrap = true -- Enable soft wrap (required for the options below)
+vim.o.wrap = true        -- Enable soft wrap (required for the options below)
 vim.o.breakindent = true -- Visual indentation matches the code level
-vim.o.linebreak = true -- Wrap at words, not arbitrary characters
+vim.o.linebreak = true   -- Wrap at words, not arbitrary characters
 
 -- Disable vertical / horizontal scroll by mouse and trackpad.
 vim.o.mousescroll = 'ver:3,hor:0'

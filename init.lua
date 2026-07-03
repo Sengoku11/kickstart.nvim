@@ -27,7 +27,7 @@ vim.g.maplocalleader = ' '
 vim.g.have_nerd_font = false
 
 -- Set to true to do extra configuration if you run Neovim over SSH.
-vim.g.is_remote = false
+vim.g.is_remote = true
 
 -- if the completion engine supports the AI source,
 -- use that instead of inline suggestions
@@ -118,6 +118,7 @@ vim.keymap.set('n', '<leader>qa', ':wqa<CR>', { desc = 'Save all and quit', sile
 vim.keymap.set('n', '<leader>wq', ':q<CR>', { desc = 'Quit buffer', silent = true })
 vim.keymap.set('n', '<leader>qf', vim.diagnostic.setloclist, { desc = 'Open Quickfix List' })
 vim.keymap.set('n', '<leader>a', 'ggVG', { desc = 'Select all' })
+vim.keymap.set('n', 'vaa', 'ggVG', { desc = 'Select all' })
 vim.keymap.set('t', '<Esc><Esc>', '<C-\\><C-n>', { desc = 'Exit Terminal Mode' })
 vim.keymap.set('t', '<C-w>q', '<cmd>q<cr>', { desc = 'Close Terminal', silent = true })
 

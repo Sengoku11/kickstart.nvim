@@ -1,10 +1,14 @@
 return {
-  { -- Highlight, edit, and navigate code
+  { -- Install parsers and queries for Neovim's built-in Tree-sitter features.
     'nvim-treesitter/nvim-treesitter',
-    event = 'VeryLazy',
+    branch = 'main',
+    lazy = false,
     build = ':TSUpdate',
-    main = 'nvim-treesitter.configs', -- Sets main module to use for opts
-    -- [[ Configure Treesitter ]] See `:help nvim-treesitter`
+    opts_extend = {
+      'ensure_installed',
+      'highlight.additional_vim_regex_highlighting',
+      'indent.disable',
+    },
     opts = {
       ensure_installed = {
         'bash',
@@ -22,7 +26,7 @@ return {
         -- 'gomod',
         -- 'gosum',
       },
-      -- Autoinstall languages that are not installed
+      -- Autoinstall languages when the tree-sitter CLI is available.
       auto_install = true,
       highlight = {
         enable = true,
@@ -33,11 +37,92 @@ return {
       },
       indent = { enable = true, disable = { 'ruby' } },
     },
-    -- There are additional nvim-treesitter modules that you can use to interact
-    -- with nvim-treesitter. You should go explore a few and see what interests you:
-    --
-    --    - Incremental selection: Included, see `:help nvim-treesitter-incremental-selection-mod`
-    --    - Show your current context: https://github.com/nvim-treesitter/nvim-treesitter-context
-    --    - Treesitter + textobjects: https://github.com/nvim-treesitter/nvim-treesitter-textobjects
+    config = function(plugin, opts)
+      local treesitter = require 'nvim-treesitter'
+
+      if plugin.dir then
+        -- The rewrite keeps bundled query files under runtime/queries; expose them as a fallback.
+        local runtime = vim.fs.joinpath(plugin.dir, 'runtime')
+        if vim.uv.fs_stat(runtime) then
+          vim.opt.runtimepath:append(runtime)
+        end
+      end
+
+      if opts.install_dir then
+        treesitter.setup { install_dir = opts.install_dir }
+      end
+
+      -- Old nvim-treesitter installs left parser/*.so in the plugin dir. Prefer site/core parsers for bundled languages.
+      local plugin_parser_dir = plugin.dir and vim.fs.normalize(vim.fs.joinpath(plugin.dir, 'parser'))
+      for _, lang in ipairs { 'c', 'lua', 'markdown', 'markdown_inline', 'query', 'vim', 'vimdoc' } do
+        local parser_pattern = ('parser/%s.*'):format(lang)
+        for _, path in ipairs(vim.api.nvim_get_runtime_file(parser_pattern, true)) do
+          local parser_path = vim.fs.normalize(path)
+          local is_plugin_parser = plugin_parser_dir and parser_path:sub(1, #plugin_parser_dir) == plugin_parser_dir
+          if not is_plugin_parser then
+            pcall(vim.treesitter.language.add, lang, { path = parser_path })
+            break
+          end
+        end
+      end
+
+      local ensure_installed = vim.list.unique(opts.ensure_installed or {})
+      if
+          not vim.g.ba_skip_treesitter_install
+          and opts.auto_install ~= false
+          and #ensure_installed > 0
+          and vim.fn.executable('tree-sitter') == 1
+      then
+        treesitter.install(ensure_installed)
+      end
+
+      local highlight = opts.highlight or {}
+      local indent = opts.indent or {}
+      local extra_regex = highlight.additional_vim_regex_highlighting or {}
+      local disabled_indent = indent.disable or {}
+
+      local function has_value(list, value)
+        return value ~= nil and value ~= '' and vim.tbl_contains(list, value)
+      end
+
+      local function enable(buf)
+        local ft = vim.bo[buf].filetype
+        if ft == '' then
+          return
+        end
+
+        local lang = vim.treesitter.language.get_lang(ft) or ft
+        local has_parser = pcall(vim.treesitter.get_parser, buf, lang)
+
+        if highlight.enable ~= false and has_parser then
+          pcall(vim.treesitter.start, buf, lang)
+        end
+
+        if has_value(extra_regex, ft) or has_value(extra_regex, lang) then
+          vim.bo[buf].syntax = 'ON'
+        end
+
+        if indent.enable and has_parser and not has_value(disabled_indent, ft) and not has_value(disabled_indent, lang) then
+          local has_indent_query, query = pcall(vim.treesitter.query.get, lang, 'indents')
+          if has_indent_query and query then
+            vim.bo[buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+          end
+        end
+      end
+
+      local group = vim.api.nvim_create_augroup('ba_treesitter', { clear = true })
+      vim.api.nvim_create_autocmd('FileType', {
+        group = group,
+        callback = function(args)
+          enable(args.buf)
+        end,
+      })
+
+      for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+        if vim.api.nvim_buf_is_loaded(buf) then
+          enable(buf)
+        end
+      end
+    end,
   },
 }

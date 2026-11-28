@@ -26,7 +26,10 @@ return {
   -- Add Rust & related to treesitter
   {
     'nvim-treesitter/nvim-treesitter',
-    opts = { ensure_installed = { 'rust', 'ron' } },
+    opts = function(_, opts)
+      opts.ensure_installed = opts.ensure_installed or {}
+      vim.list_extend(opts.ensure_installed, { 'rust', 'ron' })
+    end,
   },
 
   -- Ensure Rust debugger is installed
@@ -50,8 +53,10 @@ return {
       server = {
         -- stylua: ignore
         on_attach = function(_, bufnr)
-          vim.keymap.set('n', '<leader>cR', function() vim.cmd.RustLsp 'codeAction' end, { desc = 'Code Action', buffer = bufnr })
-          vim.keymap.set('n', '<leader>dr', function() vim.cmd.RustLsp 'debuggables' end, { desc = 'Rust Debuggables', buffer = bufnr })
+          vim.keymap.set('n', '<leader>cR', function() vim.cmd.RustLsp 'codeAction' end,
+            { desc = 'Code Action', buffer = bufnr })
+          vim.keymap.set('n', '<leader>dr', function() vim.cmd.RustLsp 'debuggables' end,
+            { desc = 'Rust Debuggables', buffer = bufnr })
           -- vim.keymap.set('n', 'K', function() vim.cmd.RustLsp({'hover', 'actions'}) end, { silent = true, buffer = bufnr })
         end,
         default_settings = {

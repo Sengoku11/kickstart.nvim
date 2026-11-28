@@ -576,7 +576,6 @@ return {
         blink_cmp = true,
         blink_indent = true,
         blink_pairs = true,
-        codecompanion = true,
         copilot = true,
         csvview = true,
         dashboard = true,

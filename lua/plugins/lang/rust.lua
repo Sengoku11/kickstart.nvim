@@ -44,6 +44,7 @@ return {
       if diagnostics == 'bacon-ls' then
         vim.list_extend(opts.ensure_installed, { 'bacon' })
       end
+      return opts
     end,
   },
 

@@ -4,7 +4,7 @@ return {
     branch = 'dev',
     ft = 'daml',
     keys = {
-      { '<leader>gt', '<cmd>DamlRunScript<cr>', desc = 'Run Daml Script' },
+      { '<leader>gt', '<cmd>DamlRunScript<cr>', ft = 'daml', desc = 'Run Daml Script' },
     },
     opts = {
       -- daml_script = { render = false },

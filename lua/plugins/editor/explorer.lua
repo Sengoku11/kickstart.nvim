@@ -115,23 +115,6 @@ return {
                   Actions.update(picker, { refresh = true })
                 end
 
-                ---@param node snacks.picker.explorer.Node
-                local function toggle_recursive(node)
-                  Tree:toggle(node.path)
-                  refresh()
-                  vim.schedule(function()
-                    local children = get_children(node)
-                    if #children ~= 1 then
-                      return
-                    end
-                    local child = children[1]
-                    if not child.dir then
-                      return
-                    end
-                    toggle_recursive(child)
-                  end)
-                end
-
                 if not item or not item.file then
                   return
                 end
@@ -141,11 +124,28 @@ return {
                   return
                 end
 
-                if node.dir then
-                  toggle_recursive(node)
-                else
+                if not node.dir then
                   picker:action 'confirm'
+                  return
                 end
+
+                if node.open then
+                  Tree:close(node.path)
+                  refresh()
+                  return
+                end
+
+                local cur = node
+                for _ = 1, 128 do
+                  Tree:open(cur.path)
+                  Tree:expand(cur)
+                  local children = get_children(cur)
+                  if #children ~= 1 or not children[1].dir then
+                    break
+                  end
+                  cur = children[1]
+                end
+                refresh()
               end,
             },
             win = {

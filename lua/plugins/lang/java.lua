@@ -177,6 +177,32 @@ local function detect_local_repo(settings_content)
   return vim.fn.isdirectory(fallback) == 1 and fallback or nil
 end
 
+---@param a string
+---@param b string
+---@return boolean
+local function compare_version_paths(a, b)
+  local ia, ib = 1, 1
+  local la, lb = #a, #b
+  while ia <= la and ib <= lb do
+    local da, ea = a:match('^(%d+)()', ia)
+    local db, eb = b:match('^(%d+)()', ib)
+    if da and db then
+      local na, nb = tonumber(da), tonumber(db)
+      if na ~= nb then
+        return na < nb
+      end
+      ia, ib = ea, eb
+    else
+      local ca, cb = a:sub(ia, ia), b:sub(ib, ib)
+      if ca ~= cb then
+        return ca < cb
+      end
+      ia, ib = ia + 1, ib + 1
+    end
+  end
+  return la < lb
+end
+
 ---@param local_repo string|nil
 ---@return string|nil
 local function detect_lombok(local_repo)
@@ -191,7 +217,7 @@ local function detect_lombok(local_repo)
   if type(jars) ~= 'table' or vim.tbl_isempty(jars) then
     return nil
   end
-  table.sort(jars)
+  table.sort(jars, compare_version_paths)
   return jars[#jars]
 end
 
@@ -235,7 +261,8 @@ local function detect_neotest_junit_jar()
     end
   end
 
-  local data_home = (vim.env.XDG_DATA_HOME and vim.env.XDG_DATA_HOME ~= '') and vim.env.XDG_DATA_HOME or expand_path '~/.local/share'
+  local data_home = (vim.env.XDG_DATA_HOME and vim.env.XDG_DATA_HOME ~= '') and vim.env.XDG_DATA_HOME or
+  expand_path '~/.local/share'
   local nvim_data_home = vim.fs.normalize(vim.fn.stdpath 'data')
   local mason_packages = nvim_data_home .. '/mason/packages'
   local maven_repos = {}
@@ -257,13 +284,14 @@ local function detect_neotest_junit_jar()
   extend_with_glob(matches, mason_packages .. '/java-test/junit-platform-console-standalone-*.jar')
   extend_with_glob(matches, mason_packages .. '/java-test/**/junit-platform-console-standalone-*.jar')
   for _, repo in ipairs(maven_repos) do
-    extend_with_glob(matches, repo .. '/org/junit/platform/junit-platform-console-standalone/*/junit-platform-console-standalone-*.jar')
+    extend_with_glob(matches,
+      repo .. '/org/junit/platform/junit-platform-console-standalone/*/junit-platform-console-standalone-*.jar')
   end
   matches = dedupe_files(matches)
   if vim.tbl_isempty(matches) then
     return nil
   end
-  table.sort(matches)
+  table.sort(matches, compare_version_paths)
   return matches[#matches]
 end
 
@@ -284,7 +312,7 @@ local function pick_debug_bundle(debug_dir)
   if vim.tbl_isempty(matches) then
     return nil
   end
-  table.sort(matches)
+  table.sort(matches, compare_version_paths)
   return matches[#matches]
 end
 
@@ -340,7 +368,8 @@ local function bundle_sources()
     local root = vim.fs.normalize(vim.env.JDTLS_DAP_BUNDLES_ROOT)
     add('env-root', root .. '/java-debug', root .. '/java-test')
   end
-  local data_home = (vim.env.XDG_DATA_HOME and vim.env.XDG_DATA_HOME ~= '') and vim.env.XDG_DATA_HOME or expand_path '~/.local/share'
+  local data_home = (vim.env.XDG_DATA_HOME and vim.env.XDG_DATA_HOME ~= '') and vim.env.XDG_DATA_HOME or
+  expand_path '~/.local/share'
   add('xdg-data-home', data_home .. '/java-debug', data_home .. '/java-test')
   local mason = vim.fn.stdpath 'data' .. '/mason/packages'
   add('mason', mason .. '/java-debug-adapter', mason .. '/java-test')
@@ -443,7 +472,8 @@ local function build_cache(root)
     '<source>%s*([%d%.]+)%s*</source>',
   }
 
-  local major = java_major(vim.env.JDTLS_JAVA_VERSION or first_tag(settings, version_patterns) or first_tag(pom, version_patterns) or '17')
+  local major = java_major(vim.env.JDTLS_JAVA_VERSION or first_tag(settings, version_patterns) or
+  first_tag(pom, version_patterns) or '17')
   local local_repo = detect_local_repo(settings)
   local dap_bundles, dap_bundle_source = detect_dap_bundles()
   local args = vim.env.JDTLS_MAVEN_IMPORT_ARGUMENTS
@@ -505,7 +535,8 @@ local function resolve_cmd(config_dir, workspace_dir, c)
     java_bin = 'java'
   end
 
-  local jdtls_bin = (vim.env.JDTLS_BIN and vim.fn.executable(vim.env.JDTLS_BIN) == 1) and vim.env.JDTLS_BIN or vim.fn.exepath 'jdtls'
+  local jdtls_bin = (vim.env.JDTLS_BIN and vim.fn.executable(vim.env.JDTLS_BIN) == 1) and vim.env.JDTLS_BIN or
+  vim.fn.exepath 'jdtls'
   local xms, xmx = vim.env.JDTLS_XMS or '1g', vim.env.JDTLS_XMX or '4g'
   local with_lombok = not truthy 'JDTLS_DISABLE_LOMBOK_AGENT'
 
@@ -544,8 +575,9 @@ local function resolve_cmd(config_dir, workspace_dir, c)
     return nil, nil
   end
   local launcher = vim.fn.glob(home .. '/plugins/org.eclipse.equinox.launcher_*.jar', true, true)[1]
-    or vim.fn.glob(home .. '/plugins/org.eclipse.equinox.launcher.jar', true, true)[1]
-  local os_cfg = vim.fn.has 'macunix' == 1 and 'config_mac' or (vim.fn.has 'win32' == 1 and 'config_win' or 'config_linux')
+      or vim.fn.glob(home .. '/plugins/org.eclipse.equinox.launcher.jar', true, true)[1]
+  local os_cfg = vim.fn.has 'macunix' == 1 and 'config_mac' or
+  (vim.fn.has 'win32' == 1 and 'config_win' or 'config_linux')
   local os_cfg_dir = home .. '/' .. os_cfg
   if not launcher or launcher == '' or vim.fn.isdirectory(os_cfg_dir) ~= 1 then
     return nil, nil
@@ -658,7 +690,8 @@ local function refresh(root, bufnr)
     if client and client.config and client.config.root_dir == root then
       if client_supports_method(client, 'workspace/executeCommand', bufnr) then
         client:request('workspace/executeCommand', { command = 'java.project.import', arguments = {} }, nil, bufnr)
-        client:request('workspace/executeCommand', { command = 'java.project.refreshDiagnostics', arguments = {} }, nil, bufnr)
+        client:request('workspace/executeCommand', { command = 'java.project.refreshDiagnostics', arguments = {} }, nil,
+          bufnr)
       end
       if client_supports_method(client, 'java/projectConfigurationUpdate', bufnr) then
         client:request('java/projectConfigurationUpdate', { uri = vim.uri_from_bufnr(bufnr) }, nil, bufnr)
@@ -727,7 +760,8 @@ local function maven_sync(root, c, force)
       if #lines > 10 then
         start = #lines - 9
       end
-      vim.notify('[java3] Maven sync failed.\n' .. table.concat(vim.list_slice(lines, start, #lines), '\n'), vim.log.levels.ERROR)
+      vim.notify('[java3] Maven sync failed.\n' .. table.concat(vim.list_slice(lines, start, #lines), '\n'),
+        vim.log.levels.ERROR)
     end)
   end)
 end
@@ -831,7 +865,8 @@ return {
         end
       end
 
-      if not junit_jar and not neotest_warned then
+      local in_java = vim.bo.filetype == 'java' or detect_root(vim.api.nvim_buf_get_name(0)) ~= nil
+      if not junit_jar and not neotest_warned and in_java then
         neotest_warned = true
         vim.schedule(function()
           vim.notify(
@@ -926,7 +961,8 @@ return {
 
         local cmd, cmd_source = resolve_cmd(config_dir, workspace_dir, c)
         if not cmd then
-          vim.notify('[java3] jdtls not found. Set JDTLS_BIN/JDTLS_HOME or install `jdtls` in PATH.', vim.log.levels.WARN)
+          vim.notify('[java3] jdtls not found. Set JDTLS_BIN/JDTLS_HOME or install `jdtls` in PATH.', vim.log.levels
+          .WARN)
           return
         end
 
@@ -943,7 +979,8 @@ return {
           cfg = vim.tbl_deep_extend('force', cfg, user_jdtls)
         end
         apply_dap_bundles(cfg, c.dap_bundles)
-        local cfg_bundles = (type(cfg.init_options) == 'table' and type(cfg.init_options.bundles) == 'table') and cfg.init_options.bundles or c.dap_bundles
+        local cfg_bundles = (type(cfg.init_options) == 'table' and type(cfg.init_options.bundles) == 'table') and
+        cfg.init_options.bundles or c.dap_bundles
         dap_bundles_by_root[root] = cfg_bundles
 
         vim.g.ba_jdtls_last = {

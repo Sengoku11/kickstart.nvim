@@ -74,6 +74,13 @@ return {
       end,
       desc = 'Debug: See last session result.',
     },
+    {
+      '<leader>du',
+      function()
+        require('dapui').toggle()
+      end,
+      desc = 'Debug: Toggle DAP UI',
+    },
   },
   config = function()
     local dap = require 'dap'
@@ -116,10 +123,10 @@ return {
       layouts = {
         {
           elements = {
-            { id = 'scopes', size = 0.25 },
+            { id = 'scopes',      size = 0.25 },
             { id = 'breakpoints', size = 0.25 },
-            { id = 'stacks', size = 0.25 },
-            { id = 'watches', size = 0.25 },
+            { id = 'stacks',      size = 0.25 },
+            { id = 'watches',     size = 0.25 },
           },
           size = 40,
           position = 'left',

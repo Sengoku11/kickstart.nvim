@@ -14,6 +14,7 @@ return {
         'bash',
         'c',
         'diff',
+        'gitcommit',
         'html',
         'lua',
         'luadoc',
@@ -69,34 +70,68 @@ return {
         end
       end
 
-      local ensure_installed = vim.list.unique(opts.ensure_installed or {})
-      if
-          not vim.g.ba_skip_treesitter_install
+      local can_auto_install = not vim.g.ba_skip_treesitter_install
           and opts.auto_install ~= false
-          and #ensure_installed > 0
           and vim.fn.executable('tree-sitter') == 1
-      then
-        vim.schedule(function()
-          local installed = treesitter.get_installed()
-          local missing = vim.tbl_filter(function(lang)
-            return not vim.list_contains(installed, lang)
-          end, ensure_installed)
-          if #missing > 0 then
-            treesitter.install(missing)
-          end
-        end)
-      end
 
       local highlight = opts.highlight or {}
       local indent = opts.indent or {}
       local extra_regex = highlight.additional_vim_regex_highlighting or {}
       local disabled_indent = indent.disable or {}
+      local attempted_install = {}
+      local available_langs
 
       local function has_value(list, value)
         return value ~= nil and value ~= '' and vim.tbl_contains(list, value)
       end
 
-      local function enable(buf)
+      local function is_installable(lang)
+        if not available_langs then
+          available_langs = {}
+          for tier = 1, 3 do
+            for _, name in ipairs(treesitter.get_available(tier)) do
+              available_langs[name] = true
+            end
+          end
+        end
+        return available_langs[lang] == true
+      end
+
+      local enable
+
+      local function enable_for_langs(langs)
+        local wanted = {}
+        for _, lang in ipairs(langs) do
+          wanted[lang] = true
+        end
+        for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+          if vim.api.nvim_buf_is_loaded(buf) then
+            local ft = vim.bo[buf].filetype
+            if ft ~= '' and wanted[vim.treesitter.language.get_lang(ft) or ft] then
+              enable(buf, false)
+            end
+          end
+        end
+      end
+
+      local function install_langs(langs)
+        local task = treesitter.install(langs)
+        if task and type(task.await) == 'function' then
+          task:await(function(err, ok_install)
+            if err or not ok_install then
+              return
+            end
+            vim.schedule(function()
+              enable_for_langs(langs)
+            end)
+          end)
+        end
+      end
+
+      enable = function(buf, allow_install)
+        if not vim.api.nvim_buf_is_valid(buf) then
+          return
+        end
         local ft = vim.bo[buf].filetype
         if ft == '' then
           return
@@ -106,14 +141,22 @@ return {
         local ok, parser = pcall(vim.treesitter.get_parser, buf, lang)
         local has_parser = ok and parser ~= nil
 
-        if highlight.enable ~= false and has_parser then
+        if not has_parser then
+          if allow_install ~= false and can_auto_install and not attempted_install[lang] and is_installable(lang) then
+            attempted_install[lang] = true
+            install_langs { lang }
+          end
+          return
+        end
+
+        if highlight.enable ~= false then
           pcall(vim.treesitter.start, buf, lang)
           if has_value(extra_regex, ft) or has_value(extra_regex, lang) then
             vim.bo[buf].syntax = 'ON'
           end
         end
 
-        if indent.enable and has_parser and not has_value(disabled_indent, ft) and not has_value(disabled_indent, lang) then
+        if indent.enable and not has_value(disabled_indent, ft) and not has_value(disabled_indent, lang) then
           local has_indent_query, query = pcall(vim.treesitter.query.get, lang, 'indents')
           if has_indent_query and query then
             vim.bo[buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
@@ -121,17 +164,33 @@ return {
         end
       end
 
+      local ensure_installed = vim.list.unique(opts.ensure_installed or {})
+      if can_auto_install and #ensure_installed > 0 then
+        vim.schedule(function()
+          local installed = treesitter.get_installed()
+          local missing = vim.tbl_filter(function(lang)
+            return not attempted_install[lang] and not vim.list_contains(installed, lang)
+          end, ensure_installed)
+          if #missing > 0 then
+            for _, lang in ipairs(missing) do
+              attempted_install[lang] = true
+            end
+            install_langs(missing)
+          end
+        end)
+      end
+
       local group = vim.api.nvim_create_augroup('ba_treesitter', { clear = true })
       vim.api.nvim_create_autocmd('FileType', {
         group = group,
         callback = function(args)
-          enable(args.buf)
+          enable(args.buf, true)
         end,
       })
 
       for _, buf in ipairs(vim.api.nvim_list_bufs()) do
         if vim.api.nvim_buf_is_loaded(buf) then
-          enable(buf)
+          enable(buf, true)
         end
       end
     end,

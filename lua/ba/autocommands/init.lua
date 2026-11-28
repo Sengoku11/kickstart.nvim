@@ -1,5 +1,6 @@
 require 'ba.autocommands.close-on-leave'
 require 'ba.autocommands.local-keymaps'
+require 'ba.autocommands.macro-recording'
 require 'ba.autocommands.moveindent'
 require 'ba.autocommands.replace-text'
 require 'ba.autocommands.spell-check'

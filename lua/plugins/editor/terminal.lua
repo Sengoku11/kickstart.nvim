@@ -23,6 +23,22 @@ return {
           enter = true,
           keys = {
             term_normal = false,
+            interrupt = {
+              '<C-c>',
+              function(term)
+                if vim.api.nvim_get_mode().mode ~= 'nt' then
+                  vim.cmd.normal { '\27', bang = true }
+                end
+                local job = vim.b[term.buf].terminal_job_id
+                vim.cmd.startinsert { bang = true }
+                -- Send the interrupt directly once the mapping returns to terminal input.
+                vim.schedule(function()
+                  vim.api.nvim_chan_send(job, '\3')
+                end)
+              end,
+              mode = { 'n', 'x' },
+              desc = 'Interrupt terminal process',
+            },
           },
         },
       },

@@ -175,6 +175,7 @@ return {
           local client = vim.lsp.get_client_by_id(event.data.client_id)
           if client and client_supports_method(client, vim.lsp.protocol.Methods.textDocument_documentHighlight, event.buf) then
             local highlight_augroup = vim.api.nvim_create_augroup('kickstart-lsp-highlight', { clear = false })
+            vim.api.nvim_clear_autocmds { group = highlight_augroup, buffer = event.buf }
             vim.api.nvim_create_autocmd({ 'CursorHold', 'CursorHoldI' }, {
               buffer = event.buf,
               group = highlight_augroup,
@@ -190,8 +191,16 @@ return {
             vim.api.nvim_create_autocmd('LspDetach', {
               group = vim.api.nvim_create_augroup('kickstart-lsp-detach', { clear = true }),
               callback = function(event2)
-                vim.lsp.buf.clear_references()
-                vim.api.nvim_clear_autocmds { group = 'kickstart-lsp-highlight', buffer = event2.buf }
+                local remaining = vim.tbl_filter(function(c)
+                  return c.id ~= event2.data.client_id
+                end, vim.lsp.get_clients {
+                  bufnr = event2.buf,
+                  method = vim.lsp.protocol.Methods.textDocument_documentHighlight,
+                })
+                if #remaining == 0 then
+                  vim.lsp.buf.clear_references()
+                  vim.api.nvim_clear_autocmds { group = 'kickstart-lsp-highlight', buffer = event2.buf }
+                end
               end,
             })
           end
@@ -202,7 +211,7 @@ return {
           -- This may be unwanted, since they displace some of your code
           if client and client_supports_method(client, vim.lsp.protocol.Methods.textDocument_inlayHint, event.buf) then
             map('<leader>th', function()
-              vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled { bufnr = event.buf })
+              vim.lsp.inlay_hint.enable(not vim.lsp.inlay_hint.is_enabled { bufnr = event.buf }, { bufnr = event.buf })
             end, 'Toggle Inlay Hints')
           end
         end,
@@ -250,12 +259,18 @@ return {
       local capabilities = require('blink.cmp').get_lsp_capabilities()
       local servers = (opts and opts.servers) or {}
 
+      local enabled_servers = {}
       for name, cfg in pairs(servers) do
-        cfg.capabilities = vim.tbl_deep_extend('force', {}, capabilities, cfg.capabilities or {})
-        vim.lsp.config(name, cfg)
+        if cfg and cfg.enabled ~= false then
+          cfg = type(cfg) == 'table' and vim.deepcopy(cfg) or {}
+          cfg.enabled = nil
+          cfg.capabilities = vim.tbl_deep_extend('force', {}, capabilities, cfg.capabilities or {})
+          vim.lsp.config(name, cfg)
+          enabled_servers[#enabled_servers + 1] = name
+        end
       end
 
-      vim.lsp.enable(vim.tbl_keys(servers))
+      vim.lsp.enable(enabled_servers)
     end,
   },
 }

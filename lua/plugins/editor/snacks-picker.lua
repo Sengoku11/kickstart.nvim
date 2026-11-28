@@ -212,7 +212,7 @@ return {
 
         Snacks.picker.grep {
           search = text,
-          regex = true,
+          regex = false,
         }
       end
     end,

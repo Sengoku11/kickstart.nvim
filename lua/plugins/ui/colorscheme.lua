@@ -219,8 +219,12 @@ return {
         optional = true,
         opts = function(_, opts)
           if (vim.g.colors_name or ''):find 'catppuccin' then
-            opts.highlights = require('catppuccin.groups.integrations.bufferline').get()
+            local ok, ctp_bufferline = pcall(require, 'catppuccin.special.bufferline')
+            if ok and type(ctp_bufferline.get_theme) == 'function' then
+              opts.highlights = ctp_bufferline.get_theme()
+            end
           end
+          return opts
         end,
       },
     },

@@ -36,11 +36,14 @@ vim.keymap.set('n', '<leader>rw', function()
     end
 
     -- \V = "very nomagic" (treat pattern mostly as literal); \< \> = word boundaries
-    local pat = [[\V\<]] .. vim.fn.escape(word, [[\/\]]) .. [[\>]]
-    -- escape replacement meta-chars (\ and &) and the delimiter (/)
-    local rep = vim.fn.escape(repl, [[\/\&]])
+    local pat = [[\V\<]] .. vim.fn.escape(word, [[/\]]) .. [[\>]]
+    -- escape replacement meta-chars (\, &, ~) and the delimiter (/)
+    local rep = vim.fn.escape(repl, [[/\&~]])
 
-    vim.cmd(('%s/%s/%s/gc'):format('%s', pat, rep))
+    local ok, err = pcall(vim.cmd, ('%s/%s/%s/gc'):format('%s', pat, rep))
+    if not ok and not tostring(err):find('E486', 1, true) then
+      vim.notify(tostring(err), vim.log.levels.WARN)
+    end
   end)
 end, { desc = 'Replace word under cursor (confirm)' })
 
@@ -60,7 +63,7 @@ end
 
 -- Escape a literal pattern snippet and make newlines matchable inside :substitute
 local function esc_pat(text)
-  local s = vim.fn.escape(text, [[\/\]])
+  local s = vim.fn.escape(text, [[/\]])
   return s:gsub('\n', [[\n]])
 end
 
@@ -78,16 +81,19 @@ local function do_replace(range, pat_prefix, needle)
     end
 
     local pat = pat_prefix .. esc_pat(needle)
-    local rep = vim.fn.escape(repl, [[\/\&]])
+    local rep = vim.fn.escape(repl, [[/\&~]])
 
     -- {range}s/{pat}/{rep}/gc
-    vim.cmd(('%ss/%s/%s/gc'):format(range, pat, rep))
+    local ok, err = pcall(vim.cmd, ('%ss/%s/%s/gc'):format(range, pat, rep))
+    if not ok and not tostring(err):find('E486', 1, true) then
+      vim.notify(tostring(err), vim.log.levels.WARN)
+    end
   end)
 end
 
 -- Replace selected text across the whole buffer, confirm each match.
 vim.keymap.set('x', '<leader>rw', function()
-  local mode = vim.fn.visualmode()
+  local mode = vim.fn.mode()
   if mode == '\22' then
     return
   end

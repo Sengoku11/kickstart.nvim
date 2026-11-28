@@ -2,6 +2,6 @@ return {
   { -- Automatic indentation detection.
     'Darazaki/indent-o-matic',
     event = 'VeryLazy',
-    opt = {},
+    opts = {},
   },
 }

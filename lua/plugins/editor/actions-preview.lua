@@ -61,6 +61,6 @@ return {
       },
     }
 
-    vim.keymap.set({ 'v', 'n' }, 'ga', require('actions-preview').code_actions, { desc = 'Code actions' })
+    vim.keymap.set({ 'x', 'n' }, 'ga', require('actions-preview').code_actions, { desc = 'Code actions' })
   end,
 }

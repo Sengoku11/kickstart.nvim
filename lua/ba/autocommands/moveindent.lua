@@ -20,11 +20,13 @@ vim.api.nvim_create_autocmd('UIEnter', {
     local function align_line_to_prev(lnum)
       local indent = prev_indent_str(lnum)
       if not indent then
-        return
+        return 0
       end
       local line = vim.fn.getline(lnum)
-      local content = line:gsub('^%s*', '', 1)
+      local old_indent = line:match '^%s*' or ''
+      local content = line:sub(#old_indent + 1)
       vim.fn.setline(lnum, indent .. content)
+      return #indent - #old_indent
     end
 
     local function align_range_to_prev(sline, eline)
@@ -45,12 +47,14 @@ vim.api.nvim_create_autocmd('UIEnter', {
       local last = vim.fn.line '$'
 
       if visual then
-        -- Current selection (1-based)
-        local s = vim.fn.getpos("'<")[2]
-        local e = vim.fn.getpos("'>")[2]
+        -- Active visual selection (1-based) before leaving visual mode
+        local s = vim.fn.line 'v'
+        local e = vim.fn.line '.'
         if s > e then
           s, e = e, s
         end
+
+        vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes('<Esc>', true, false, true), 'nx', false)
 
         -- Clamp shift so we don't run off the buffer
         local max_down = last - e
@@ -63,6 +67,7 @@ vim.api.nvim_create_autocmd('UIEnter', {
           shift = max_up
         end
         if shift == 0 then
+          vim.cmd(s == e and ('normal! ' .. s .. 'GV') or ('normal! ' .. s .. 'GV' .. e .. 'G'))
           return
         end
 
@@ -81,12 +86,11 @@ vim.api.nvim_create_autocmd('UIEnter', {
         local ns, ne = s + shift, e + shift
         align_range_to_prev(ns, ne)
 
-        -- Reselect the moved block without using marks
-        vim.fn.setpos("'<", { 0, ns, 1, 0 })
-        vim.fn.setpos("'>", { 0, ne, 1, 0 })
-        vim.cmd 'normal! gv'
+        -- Reselect the moved block in linewise visual mode
+        vim.cmd(ns == ne and ('normal! ' .. ns .. 'GV') or ('normal! ' .. ns .. 'GV' .. ne .. 'G'))
       else
-        -- Normal-mode single-line move
+        -- Single-line move (works in both Normal and Insert mode)
+        local in_insert = vim.fn.mode() == 'i'
         local cur = vim.api.nvim_win_get_cursor(0) -- {row, col}
         local row, col = cur[1], cur[2]
 
@@ -111,12 +115,11 @@ vim.api.nvim_create_autocmd('UIEnter', {
         end
 
         local new_row = row + shift
-        -- restore cursor without marks; clamp column to new line length
+        local indent_delta = align_line_to_prev(new_row)
         local new_line = vim.fn.getline(new_row)
-        local new_col = math.min(col, #new_line)
+        local max_col = in_insert and #new_line or math.max(0, #new_line - 1)
+        local new_col = math.max(0, math.min(col + indent_delta, max_col))
         vim.api.nvim_win_set_cursor(0, { new_row, new_col })
-
-        align_line_to_prev(new_row)
       end
     end
 
@@ -127,28 +130,16 @@ vim.api.nvim_create_autocmd('UIEnter', {
       move_line(1, is_visual_mode())
     end
 
-    local function wrap_ins(fn)
-      return function()
-        if vim.fn.mode() == 'i' then
-          vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes('<Esc>', true, false, true), 'n', true)
-          fn()
-          vim.api.nvim_feedkeys(vim.api.nvim_replace_termcodes('gi', true, false, true), 'n', true)
-        else
-          fn()
-        end
-      end
-    end
-
     -- ---- keymaps  ----
     local map, base = vim.keymap.set, { noremap = true, silent = true }
-    map({ 'n', 'v' }, '<A-Up>', move_up, vim.tbl_extend('force', base, { desc = 'Move up & align' }))
-    map({ 'n', 'v' }, '<A-Down>', move_down, vim.tbl_extend('force', base, { desc = 'Move down & align' }))
-    map({ 'n', 'v' }, '<A-k>', move_up, vim.tbl_extend('force', base, { desc = 'Move up & align (Alt-k)' }))
-    map({ 'n', 'v' }, '<A-j>', move_down, vim.tbl_extend('force', base, { desc = 'Move down & align (Alt-j)' }))
+    map({ 'n', 'x' }, '<A-Up>', move_up, vim.tbl_extend('force', base, { desc = 'Move up & align' }))
+    map({ 'n', 'x' }, '<A-Down>', move_down, vim.tbl_extend('force', base, { desc = 'Move down & align' }))
+    map({ 'n', 'x' }, '<A-k>', move_up, vim.tbl_extend('force', base, { desc = 'Move up & align (Alt-k)' }))
+    map({ 'n', 'x' }, '<A-j>', move_down, vim.tbl_extend('force', base, { desc = 'Move down & align (Alt-j)' }))
 
-    map('i', '<A-Up>', wrap_ins(move_up), base)
-    map('i', '<A-Down>', wrap_ins(move_down), base)
-    map('i', '<A-k>', wrap_ins(move_up), base)
-    map('i', '<A-j>', wrap_ins(move_down), base)
+    map('i', '<A-Up>', move_up, vim.tbl_extend('force', base, { desc = 'Move up & align' }))
+    map('i', '<A-Down>', move_down, vim.tbl_extend('force', base, { desc = 'Move down & align' }))
+    map('i', '<A-k>', move_up, vim.tbl_extend('force', base, { desc = 'Move up & align (Alt-k)' }))
+    map('i', '<A-j>', move_down, vim.tbl_extend('force', base, { desc = 'Move down & align (Alt-j)' }))
   end,
 })

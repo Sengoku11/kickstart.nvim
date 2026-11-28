@@ -16,7 +16,7 @@ vim.api.nvim_create_autocmd('FileType', {
         if vim.api.nvim_win_is_valid(fugitive_win) then
           pcall(vim.api.nvim_win_close, fugitive_win, true)
         end
-      elseif vim.fn.bufnr '$' == 1 then
+      elseif #vim.fn.getbufinfo { buflisted = 1 } <= 1 then
         vim.cmd 'quit'
       else
         vim.cmd 'bdelete'
@@ -46,7 +46,9 @@ vim.api.nvim_create_autocmd('OptionSet', {
       end
       if target_win then
         vim.schedule(function()
-          vim.api.nvim_win_close(target_win, true)
+          if vim.api.nvim_win_is_valid(target_win) then
+            pcall(vim.api.nvim_win_close, target_win, true)
+          end
         end)
         return ''
       end
@@ -55,19 +57,28 @@ vim.api.nvim_create_autocmd('OptionSet', {
   end,
 })
 
+local function set_unique_buf_name(buf, base_name)
+  if not pcall(vim.api.nvim_buf_set_name, buf, base_name) then
+    pcall(vim.api.nvim_buf_set_name, buf, ('%s [%d]'):format(base_name, buf))
+  end
+end
+
 -- Diff current line's blame commit vs its parent for THIS file only,
 -- handling root commits and renames inside that commit, in its own tabpage.
 function M.diff_with_blame_commit()
-  local file_abs = vim.api.nvim_buf_get_name(0)
+  local orig_buf = vim.api.nvim_get_current_buf()
+  local orig_win = vim.api.nvim_get_current_win()
+  local file_abs = vim.api.nvim_buf_get_name(orig_buf)
   if file_abs == '' then
     vim.notify('No file name', vim.log.levels.WARN)
     return
   end
 
+  local file_dir = vim.fs.dirname(file_abs)
   local lnum = vim.api.nvim_win_get_cursor(0)[1]
 
   -- Blame the exact line; we also want the 'filename' header for the path-at-commit.
-  local blame = vim.fn.systemlist { 'git', 'blame', '--porcelain', '-L', lnum .. ',' .. lnum, '--', file_abs }
+  local blame = vim.fn.systemlist { 'git', '-C', file_dir, 'blame', '--porcelain', '-L', lnum .. ',' .. lnum, '--', file_abs }
   if vim.v.shell_error ~= 0 or #blame == 0 then
     vim.notify('git blame failed', vim.log.levels.ERROR)
     return
@@ -94,12 +105,12 @@ function M.diff_with_blame_commit()
   end
 
   -- Resolve parent (first parent is fine to use for line-introducing commits)
-  vim.fn.system { 'git', 'rev-parse', '-q', '--verify', sha .. '^' }
+  vim.fn.system { 'git', '-C', file_dir, 'rev-parse', '-q', '--verify', sha .. '^' }
   local has_parent = (vim.v.shell_error == 0)
   local parent = has_parent and (sha .. '^') or '4b825dc642cb6eb9a060e54bf8d69288fbee4904' -- empty tree
 
   -- If the commit renamed this file, use the old path on the parent side.
-  local ns = vim.fn.systemlist { 'git', 'diff-tree', '--no-commit-id', '--name-status', '-r', sha }
+  local ns = vim.fn.systemlist { 'git', '-C', file_dir, 'diff-tree', '--no-commit-id', '--name-status', '-r', sha }
   local parent_path = path_at_commit
   if vim.v.shell_error == 0 then
     for _, l in ipairs(ns) do
@@ -112,9 +123,9 @@ function M.diff_with_blame_commit()
   end
 
   -- Fetch blobs for parent and commit
-  local left = vim.fn.systemlist { 'git', 'show', parent .. ':' .. parent_path }
+  local left = vim.fn.systemlist { 'git', '-C', file_dir, 'show', parent .. ':' .. parent_path }
   local left_ok = (vim.v.shell_error == 0)
-  local right = vim.fn.systemlist { 'git', 'show', sha .. ':' .. path_at_commit }
+  local right = vim.fn.systemlist { 'git', '-C', file_dir, 'show', sha .. ':' .. path_at_commit }
   local right_ok = (vim.v.shell_error == 0)
 
   if not left_ok then
@@ -132,7 +143,8 @@ function M.diff_with_blame_commit()
 
   -- Left buffer (parent)
   local buf_left = vim.api.nvim_create_buf(false, true)
-  vim.api.nvim_buf_set_name(buf_left, ('%s (parent:%s)'):format(vim.fn.fnamemodify(path_at_commit, ':t'), has_parent and parent or 'empty-tree'))
+  set_unique_buf_name(buf_left,
+    ('%s (parent:%s)'):format(vim.fn.fnamemodify(path_at_commit, ':t'), has_parent and parent or 'empty-tree'))
   vim.api.nvim_buf_set_lines(buf_left, 0, -1, false, left)
   vim.bo[buf_left].buftype = 'nofile'
   vim.bo[buf_left].bufhidden = 'wipe'
@@ -143,7 +155,7 @@ function M.diff_with_blame_commit()
 
   -- Right buffer (commit)
   local buf_right = vim.api.nvim_create_buf(false, true)
-  vim.api.nvim_buf_set_name(buf_right, ('%s (%s)'):format(vim.fn.fnamemodify(path_at_commit, ':t'), sha:sub(1, 12)))
+  set_unique_buf_name(buf_right, ('%s (%s)'):format(vim.fn.fnamemodify(path_at_commit, ':t'), sha:sub(1, 12)))
   vim.api.nvim_buf_set_lines(buf_right, 0, -1, false, right)
   vim.bo[buf_right].buftype = 'nofile'
   vim.bo[buf_right].bufhidden = 'wipe'
@@ -171,10 +183,6 @@ function M.diff_with_blame_commit()
   vim.api.nvim_set_current_win(win_right)
 
   -- Local 'q' in this tab closes the whole tab (clean exit back to your work)
-  -- save these near the top of your function:
-  local orig_buf = vim.api.nvim_get_current_buf()
-  local orig_win = vim.api.nvim_get_current_win()
-
   local function map_q(buf)
     vim.keymap.set('n', 'q', function()
       pcall(vim.api.nvim_command, 'diffoff!')
@@ -211,7 +219,8 @@ function M.diff_with_blame_commit()
   map_q(buf_left)
   map_q(buf_right)
 
-  vim.notify(string.format('Diffing %s^ (%s) → %s (%s)', sha:sub(1, 12), parent_path, sha:sub(1, 12), path_at_commit), vim.log.levels.INFO)
+  vim.notify(string.format('Diffing %s^ (%s) → %s (%s)', sha:sub(1, 12), parent_path, sha:sub(1, 12), path_at_commit),
+    vim.log.levels.INFO)
 end
 
 return M

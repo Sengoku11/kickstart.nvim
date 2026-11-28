@@ -54,14 +54,17 @@ return {
 
       -- Old nvim-treesitter installs left parser/*.so in the plugin dir. Prefer site/core parsers for bundled languages.
       local plugin_parser_dir = plugin.dir and vim.fs.normalize(vim.fs.joinpath(plugin.dir, 'parser'))
-      for _, lang in ipairs { 'c', 'lua', 'markdown', 'markdown_inline', 'query', 'vim', 'vimdoc' } do
-        local parser_pattern = ('parser/%s.*'):format(lang)
-        for _, path in ipairs(vim.api.nvim_get_runtime_file(parser_pattern, true)) do
-          local parser_path = vim.fs.normalize(path)
-          local is_plugin_parser = plugin_parser_dir and parser_path:sub(1, #plugin_parser_dir) == plugin_parser_dir
-          if not is_plugin_parser then
-            pcall(vim.treesitter.language.add, lang, { path = parser_path })
-            break
+      if plugin_parser_dir and vim.uv.fs_stat(plugin_parser_dir) then
+        local plugin_parser_prefix = plugin_parser_dir .. '/'
+        for _, lang in ipairs { 'c', 'lua', 'markdown', 'markdown_inline', 'query', 'vim', 'vimdoc' } do
+          local parser_pattern = ('parser/%s.*'):format(lang)
+          for _, path in ipairs(vim.api.nvim_get_runtime_file(parser_pattern, true)) do
+            local parser_path = vim.fs.normalize(path)
+            local is_plugin_parser = parser_path:sub(1, #plugin_parser_prefix) == plugin_parser_prefix
+            if not is_plugin_parser then
+              pcall(vim.treesitter.language.add, lang, { path = parser_path })
+              break
+            end
           end
         end
       end
@@ -73,7 +76,15 @@ return {
           and #ensure_installed > 0
           and vim.fn.executable('tree-sitter') == 1
       then
-        treesitter.install(ensure_installed)
+        vim.schedule(function()
+          local installed = treesitter.get_installed()
+          local missing = vim.tbl_filter(function(lang)
+            return not vim.list_contains(installed, lang)
+          end, ensure_installed)
+          if #missing > 0 then
+            treesitter.install(missing)
+          end
+        end)
       end
 
       local highlight = opts.highlight or {}
@@ -92,14 +103,14 @@ return {
         end
 
         local lang = vim.treesitter.language.get_lang(ft) or ft
-        local has_parser = pcall(vim.treesitter.get_parser, buf, lang)
+        local ok, parser = pcall(vim.treesitter.get_parser, buf, lang)
+        local has_parser = ok and parser ~= nil
 
         if highlight.enable ~= false and has_parser then
           pcall(vim.treesitter.start, buf, lang)
-        end
-
-        if has_value(extra_regex, ft) or has_value(extra_regex, lang) then
-          vim.bo[buf].syntax = 'ON'
+          if has_value(extra_regex, ft) or has_value(extra_regex, lang) then
+            vim.bo[buf].syntax = 'ON'
+          end
         end
 
         if indent.enable and has_parser and not has_value(disabled_indent, ft) and not has_value(disabled_indent, lang) then

@@ -7,7 +7,7 @@
   "blink.cmp": { "branch": "main", "commit": "78336bc89ee5365633bcf754d93df01678b5c08f" },
   "bufferline.nvim": { "branch": "main", "commit": "655133c3b4c3e5e05ec549b9f8cc2894ac6f51b3" },
   "catppuccin": { "branch": "main", "commit": "edefef779ab08ce1a4a404713e3012b0d202bd35" },
-  "commitpad.nvim": { "branch": "dev", "commit": "1e6b8a024d377fd505e68ff81a1a0b507bf4b2db" },
+  "commitpad.nvim": { "branch": "dev", "commit": "60b4878691d6e29c4f3a1b7dc4dba52d89ca6a73" },
   "conform.nvim": { "branch": "master", "commit": "016802de402556da54c36bd7359b441266b01cdd" },
   "crates.nvim": { "branch": "main", "commit": "7039bc1d130e424232a7aa64ceddb170a154ff5b" },
   "cyberdream.nvim": { "branch": "main", "commit": "eafadf5712e447bb813f8f7eab8012d1391fdba2" },

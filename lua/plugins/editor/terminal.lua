@@ -29,11 +29,14 @@ return {
                 if vim.api.nvim_get_mode().mode ~= 'nt' then
                   vim.cmd.normal { '\27', bang = true }
                 end
-                local job = vim.b[term.buf].terminal_job_id
+                local job = term.buf and vim.api.nvim_buf_is_valid(term.buf) and vim.b[term.buf].terminal_job_id
+                if not job or vim.fn.jobwait({ job }, 0)[1] ~= -1 then
+                  return
+                end
                 vim.cmd.startinsert { bang = true }
                 -- Send the interrupt directly once the mapping returns to terminal input.
                 vim.schedule(function()
-                  vim.api.nvim_chan_send(job, '\3')
+                  pcall(vim.api.nvim_chan_send, job, '\3')
                 end)
               end,
               mode = { 'n', 'x' },
@@ -45,7 +48,7 @@ return {
     },
     keys = {
       -- stylua: ignore
-      {'<leader>tt', focus_terminal, desc = "Terminal (cwd)" },
+      { '<leader>tt', focus_terminal, desc = "Terminal (cwd)" },
     },
   },
 }

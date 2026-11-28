@@ -6,4 +6,3 @@ nvim
 /after/syntax/
 
 *.spl
-lazy-lock.json

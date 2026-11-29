@@ -16,11 +16,11 @@ return {
   },
   todo = {
     fix  = I(' ', ' ⚑'), -- 🚩
-    todo = I(' ', ' ✓'), -- ✔ 🎯 ✚ 
+    todo = I(' ', ' ✓'), -- ✔ 🎯 ✚
     hack = I(' ', ' ঌ'),
     warn = I(' ', ' ●'), -- ⚠️
     perf = I(' ', ' ⏱'),
-    note = I(' ', ' ℹ'), -- ⓘ 
+    note = I(' ', ' ℹ'), -- ⓘ
     test = I('⏲ ', ' ⏲'),
   },
   bufferline = {
@@ -31,10 +31,10 @@ return {
     right_trunc_marker = I(' ', '→'),
   },
   diagnostics = {
-    Error = I(' ', ' ✘'), -- 󰅚 ,  
+    Error = I(' ', ' ✘'), -- 󰅚 , 
     Warn  = I(' ', ' ▲'), -- 󰀪 ,  , ▼
     Hint  = I(' ', ' ♦'), -- 󰌶 ,   ⬩
-    Info  = I(' ', ' ⚑'), -- 󰋽 ,  , 
+    Info  = I(' ', ' ⚑'), -- 󰋽 ,  ,
   },
   statusline_diagnostics = {
     Error = I(' ', '✘ '),
@@ -81,8 +81,8 @@ return {
     github    = I('', 'GH'),
   },
   lualine = {
-    component_separators = { left = I('', '|'), right = I('', '|')},
-    section_separators = { left = I('', ''), right = I('', '')},
+    component_separators = { left = I('', '|'), right = I('', '|') },
+    section_separators = { left = I('', ''), right = I('', '') },
   },
   kinds = {
     Array         = I(' ', '[]'),

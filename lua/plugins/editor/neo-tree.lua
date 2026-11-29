@@ -11,10 +11,10 @@ return {
     'MunifTanjim/nui.nvim',
   },
   keys = {
-    { '\\', ':Neotree toggle<CR>', desc = 'NeoTree toggle', silent = true },
+    { '\\',         ':Neotree toggle<CR>',     desc = 'NeoTree toggle',          silent = true },
     -- { '<leader>e', ':Neotree toggle<CR>', desc = 'NeoTree toggle', silent = true },
     { '<leader>os', ':Neotree git_status<CR>', desc = 'NeoTree Open Git Status', silent = true },
-    { '<leader>ob', ':Neotree buffers<CR>', desc = 'NeoTree Open Buffers', silent = true },
+    { '<leader>ob', ':Neotree buffers<CR>',    desc = 'NeoTree Open Buffers',    silent = true },
   },
   opts = {
     sources = { 'filesystem', 'buffers', 'git_status' },
@@ -108,8 +108,8 @@ return {
       },
       icon = {
         folder_closed = '', -- BA.config.icons.kinds.Folder,
-        folder_open = '', -- BA.config.icons.kinds.FolderOpen,
-        folder_empty = '', -- BA.config.icons.kinds.FolderEmpty,
+        folder_open = '',   -- BA.config.icons.kinds.FolderOpen,
+        folder_empty = '',  -- BA.config.icons.kinds.FolderEmpty,
         -- The next two settings are only a fallback, if you use nvim-web-devicons and configure default icons there
         -- then these will never be used.
         default = '', --'*',
@@ -525,7 +525,7 @@ return {
     local events = require 'neo-tree.events'
     opts.event_handlers = opts.event_handlers or {}
     vim.list_extend(opts.event_handlers, {
-      { event = events.FILE_MOVED, handler = on_move },
+      { event = events.FILE_MOVED,   handler = on_move },
       { event = events.FILE_RENAMED, handler = on_move },
       {
         event = events.NEO_TREE_WINDOW_AFTER_OPEN,

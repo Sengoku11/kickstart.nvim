@@ -1,5 +1,17 @@
 -- Filetype-local mappings grouped in one place.
-local close_with_q_filetypes = { 'qf', 'help' }
+local close_with_q_filetypes = {
+  'qf',
+  'help',
+  'checkhealth',
+  'dap-float',
+  'gitsigns-blame',
+  'grug-far',
+  'neotest-output',
+  'neotest-output-panel',
+  'neotest-summary',
+  'notify',
+  'PlenaryTestPopup',
+}
 
 -- Map `q` to close for configured utility filetypes.
 vim.api.nvim_create_autocmd('FileType', {

@@ -8,6 +8,8 @@ return {
       library = {
         -- Load luvit types when the `vim.uv` word is found
         { path = '${3rd}/luv/library', words = { 'vim%.uv' } },
+        { path = 'snacks.nvim',        words = { 'Snacks' } },
+        { path = 'nvim-lspconfig',     words = { 'lspconfig%.settings' } },
       },
     },
   },
@@ -168,42 +170,38 @@ return {
             end
           end
 
-          -- The following two autocommands are used to highlight references of the
-          -- word under your cursor when your cursor rests there for a little while.
-          --    See `:help CursorHold` for information about when this is executed
-          --
-          -- When you move your cursor, the highlights will be cleared (the second autocommand).
           local client = vim.lsp.get_client_by_id(event.data.client_id)
-          if client and client_supports_method(client, vim.lsp.protocol.Methods.textDocument_documentHighlight, event.buf) then
-            local highlight_augroup = vim.api.nvim_create_augroup('kickstart-lsp-highlight', { clear = false })
-            vim.api.nvim_clear_autocmds { group = highlight_augroup, buffer = event.buf }
-            vim.api.nvim_create_autocmd({ 'CursorHold', 'CursorHoldI' }, {
-              buffer = event.buf,
-              group = highlight_augroup,
-              callback = vim.lsp.buf.document_highlight,
-            })
 
-            vim.api.nvim_create_autocmd({ 'CursorMoved', 'CursorMovedI' }, {
-              buffer = event.buf,
-              group = highlight_augroup,
-              callback = vim.lsp.buf.clear_references,
-            })
-
-            vim.api.nvim_create_autocmd('LspDetach', {
-              group = vim.api.nvim_create_augroup('kickstart-lsp-detach', { clear = true }),
-              callback = function(event2)
-                local remaining = vim.tbl_filter(function(c)
-                  return c.id ~= event2.data.client_id
-                end, vim.lsp.get_clients {
-                  bufnr = event2.buf,
-                  method = vim.lsp.protocol.Methods.textDocument_documentHighlight,
-                })
-                if #remaining == 0 then
-                  vim.lsp.buf.clear_references()
-                  vim.api.nvim_clear_autocmds { group = 'kickstart-lsp-highlight', buffer = event2.buf }
+          -- Generic Organize Imports keymap for LSPs that support source.organizeImports
+          local function supports_organize_imports(lsp_client, bufnr)
+            local cap = lsp_client.server_capabilities.codeActionProvider
+            if type(cap) == 'table' and type(cap.codeActionKinds) == 'table' then
+              for _, kind in ipairs(cap.codeActionKinds) do
+                if kind:find '^source%.organizeImports%.?' then
+                  return true
                 end
-              end,
-            })
+              end
+            end
+            local regs = lsp_client.dynamic_capabilities and
+                lsp_client.dynamic_capabilities:get('textDocument/codeAction', { bufnr = bufnr }) or {}
+            for _, reg in ipairs(regs) do
+              local kinds = vim.tbl_get(reg, 'registerOptions', 'codeActionKinds') or {}
+              for _, kind in ipairs(kinds) do
+                if kind:find '^source%.organizeImports%.?' then
+                  return true
+                end
+              end
+            end
+            return cap == true
+          end
+
+          if client and supports_organize_imports(client, event.buf) then
+            map('<leader>co', function()
+              vim.lsp.buf.code_action {
+                apply = true,
+                context = { only = { 'source.organizeImports' }, diagnostics = {} },
+              }
+            end, 'Organize Imports')
           end
 
           -- The following code creates a keymap to toggle inlay hints in your

@@ -2,15 +2,36 @@ return {
   {
     'tpope/vim-fugitive',
     event = 'VeryLazy',
+    cmd = {
+      'G',
+      'Git',
+      'GBrowse',
+      'Gdiffsplit',
+      'Gvdiffsplit',
+      'Ghdiffsplit',
+      'GMove',
+      'GRename',
+      'GDelete',
+      'GRemove',
+      'GUnlink',
+      'Gclog',
+      'Gllog',
+      'Gedit',
+      'Gsplit',
+      'Gvsplit',
+      'Gtabedit',
+      'Gread',
+      'Gwrite',
+      'Gwq',
+    },
+    keys = {
+      { '<leader>gg', ':Git<CR>',     desc = 'Git Fugitive',            silent = true },
+      { '<leader>gp', ':GBrowse<CR>', desc = 'Open Git Page in Browser' },
+    },
     dependencies = {
-      'tpope/vim-rhubarb', -- GitHub GBrowse
+      'tpope/vim-rhubarb',             -- GitHub GBrowse
       'shumphrey/fugitive-gitlab.vim', -- GitLab GBrowse
     },
-    config = function()
-      -- Optional keymaps
-      vim.keymap.set('n', '<leader>gg', ':Git<CR>', { desc = 'Git Fugitive', silent = true })
-      vim.keymap.set('n', '<leader>gp', ':GBrowse<CR>', { desc = 'Open Git Page in Browser' })
-    end,
   },
 
   -- A nicer gitblame for statuscolumn (Jetbrains style).
@@ -31,15 +52,15 @@ return {
     dependencies = { 'MunifTanjim/nui.nvim' },
     cmd = { 'CommitPad' },
     keys = {
-      { '<leader>gc', '<cmd>CommitPad<cr>', desc = 'CommitPad' },
+      { '<leader>gc',  '<cmd>CommitPad<cr>',      desc = 'CommitPad' },
       { '<leader>gac', '<cmd>CommitPadAmend<cr>', desc = 'CommitPadAmend' },
     },
     opts = {
       footer = true,
       stage_files = true, -- Display staged files in UI
       hints = {
-        controls = true, -- Display control hints in the popup border
-        titles = false, -- Display annotations in popup titles
+        controls = true,  -- Display control hints in the popup border
+        titles = false,   -- Display annotations in popup titles
       },
       mappings = {
         commit = '<leader><CR>',

@@ -19,9 +19,6 @@ return {
     dependencies = {
       -- Useful status updates for LSP.
       { 'j-hui/fidget.nvim', opts = {} },
-
-      -- Allows extra capabilities provided by blink.cmp
-      'saghen/blink.cmp',
     },
 
     -- anything in other files can extend this
@@ -137,11 +134,15 @@ return {
 
           -- stylua: ignore start
           -- Jump to WARN/ERROR
-          map(']d', function() jumpWithVirtLines(1, { severity = { min = vim.diagnostic.severity.WARN } }) end, 'Next Diagnostic')
-          map('[d', function() jumpWithVirtLines(-1, { severity = { min = vim.diagnostic.severity.WARN } }) end, 'Prev Diagnostic')
-          -- Jump to INFO/HINT 
-          map(']h', function() jumpWithVirtLines(1, { severity = { max = vim.diagnostic.severity.INFO } }) end, 'Next Hint')
-          map('[h', function() jumpWithVirtLines(-1, { severity = { max = vim.diagnostic.severity.INFO } }) end, 'Prev Hint')
+          map(']d', function() jumpWithVirtLines(1, { severity = { min = vim.diagnostic.severity.WARN } }) end,
+            'Next Diagnostic')
+          map('[d', function() jumpWithVirtLines(-1, { severity = { min = vim.diagnostic.severity.WARN } }) end,
+            'Prev Diagnostic')
+          -- Jump to INFO/HINT
+          map(']h', function() jumpWithVirtLines(1, { severity = { max = vim.diagnostic.severity.INFO } }) end,
+            'Next Hint')
+          map('[h', function() jumpWithVirtLines(-1, { severity = { max = vim.diagnostic.severity.INFO } }) end,
+            'Prev Hint')
           -- Show diagnostic in virtual lines
           map('<leader>k', function() showVirtLineDiagsOnce(event.buf) end, 'Show Diagnostics')
           -- stylua: ignore end
@@ -255,8 +256,25 @@ return {
         },
       }
 
-      -- reads merged servers from all files
-      local capabilities = require('blink.cmp').get_lsp_capabilities()
+      -- Build blink-compatible LSP capabilities without eagerly loading blink.cmp/LuaSnip.
+      local capabilities = package.loaded['blink.cmp'] and require('blink.cmp').get_lsp_capabilities()
+          or vim.tbl_deep_extend('force', vim.lsp.protocol.make_client_capabilities(), {
+            textDocument = {
+              completion = {
+                completionItem = {
+                  insertTextModeSupport = { valueSet = { 1 } },
+                  resolveSupport = {
+                    properties = { 'documentation', 'detail', 'additionalTextEdits', 'command', 'data' },
+                  },
+                },
+                completionList = {
+                  itemDefaults = { 'commitCharacters', 'editRange', 'insertTextFormat', 'insertTextMode', 'data' },
+                },
+                contextSupport = true,
+                insertTextMode = 1,
+              },
+            },
+          })
       local servers = (opts and opts.servers) or {}
 
       local enabled_servers = {}

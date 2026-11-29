@@ -2,7 +2,7 @@ return {
   {
     'mason-org/mason.nvim',
     event = 'VeryLazy',
-    cmd = { 'Mason', 'MasonEnsureInstalled' },
+    cmd = { 'Mason', 'MasonInstall', 'MasonUpdate', 'MasonUninstall', 'MasonLog', 'MasonEnsureInstalled' },
     opts_extend = { 'ensure_installed' },
     opts = {
       ensure_installed = {},

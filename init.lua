@@ -27,7 +27,7 @@ vim.g.maplocalleader = ' '
 vim.g.have_nerd_font = false
 
 -- Set to true to do extra configuration if you run Neovim over SSH.
-vim.g.is_remote = false
+vim.g.is_remote = true
 
 -- if the completion engine supports the AI source,
 -- use that instead of inline suggestions

@@ -62,6 +62,7 @@ UI
 UML
 VPN
 Vite
+Wakesup
 YAML
 actix
 addr
@@ -103,6 +104,7 @@ calldata
 cfg
 cfgmap
 cfgs
+checksum
 cid
 cids
 cjs
@@ -449,6 +451,7 @@ substring
 superjson
 svc
 svg
+syscall
 systemd
 tailwindcss
 tendermint
@@ -502,6 +505,7 @@ upstream
 upvalue
 uri
 url
+userspace
 usize
 utf
 utf16
@@ -516,6 +520,7 @@ vimrc
 vitepress
 vo
 waitgroup
+wakeup
 webhook
 webhooks
 webp

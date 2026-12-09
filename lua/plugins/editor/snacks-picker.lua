@@ -62,9 +62,15 @@ local function grep_sync_exclude(picker)
   picker.opts.exclude = exclude
 end
 
+local function grep_confirm(picker, item, action)
+  BA.util.grep_nav.capture(picker)
+  return Snacks.picker.actions.jump(picker, item, action)
+end
+
 local function grep_source_opts(opts)
   return vim.tbl_deep_extend('force', {
     exclude = grep_exclude,
+    confirm = grep_confirm,
     actions = {
       edit_exclude_globs = function(picker)
         Snacks.input({
@@ -222,6 +228,12 @@ return {
         sources = {
           grep = grep_source_opts(),
           grep_word = grep_source_opts(),
+          grep_buffers = {
+            confirm = grep_confirm,
+          },
+          lsp_references = {
+            confirm = grep_confirm,
+          },
           projects = {
             confirm = load_project_session_clean,
             dev = { '~/projects', '~/dev', '~/code' },
@@ -301,6 +313,8 @@ return {
       { "<leader><space>", function() Snacks.picker.smart() end,                                     desc = "Smart Find Files" },
       { "<leader>,",       function() Snacks.picker.buffers() end,                                   desc = "Buffers" },
       { "<leader>/",       function() Snacks.picker.grep() end,                                      desc = "Grep" },
+      { "<C-n>",           function() BA.util.grep_nav.next() end,                                   desc = "Next Grep/Ref Result" },
+      { "<C-p>",           function() BA.util.grep_nav.prev() end,                                   desc = "Prev Grep/Ref Result" },
       { "<leader>:",       function() Snacks.picker.command_history() end,                           desc = "Command History" },
       { "<leader>n",       function() Snacks.picker.notifications() end,                             desc = "Notification History" },
       -- { "\\", function() Snacks.explorer() end, desc = "Explorer" },

@@ -130,24 +130,243 @@ local function draw_monitor_frame(canvas, mask, W, H, desk_y, led)
     canvas:put(bx, stand_y, '.' .. string.rep('=', base_w - 2) .. '.', 'BaDashFrame', true)
   end
 
-  -- Foreground dark desk mat + ZSA Voyager split ortholinear keyboard (angled thumb clusters + TRRS cable) + mouse
-  local kb_y = H - 1
-  if kb_y >= stand_y + 1 and bw >= 42 then
-    local mat_x = mid_x - 21
-    local r1 = '| .-[][][][][]-.----.-[][][][][]-.  .--. |'
-    local r2 = '| \'-[][][][][]-.\\  /.-[][][][][]-\'  \'--\' |'
-    canvas:put(mat_x,      kb_y,     r1, 'BaDashFrameGrain', true)
-    canvas:put(mat_x + 2,  kb_y,     '.-[][][][][]-.', 'BaDashFooter', true)
-    canvas:put(mat_x + 20, kb_y,     '.-[][][][][]-.', 'BaDashFooter', true)
-    canvas:put(mat_x + 36, kb_y,     '.--.', 'BaDashFooter', true)
-    canvas:put(mat_x,      kb_y + 1, r2, 'BaDashFrameGrain', true)
-    canvas:put(mat_x + 2,  kb_y + 1, '\'-[][][][][]-.', 'BaDashFrame', true)
-    canvas:put(mat_x + 16, kb_y + 1, '\\', 'BaDashHeaderAccent', true)
-    canvas:put(mat_x + 19, kb_y + 1, '/', 'BaDashHeaderAccent', true)
-    canvas:put(mat_x + 20, kb_y + 1, '.-[][][][][]-\'', 'BaDashFrame', true)
-    canvas:put(mat_x + 36, kb_y + 1, '\'--\'', 'BaDashFrame', true)
+  -- Foreground angled wide-split ZSA Voyager (3 key rows, connected TRRS cable, inner-left trackball)
+  if H - 2 >= stand_y + 1 and bw >= 50 then
+    local kb_y = H - 2
+    local mat_x = mid_x - 24
+    -- Connected TRRS cable plugging directly into the inner-top corners of both Voyager halves
+    canvas:put(mat_x + 16, kb_y, '---.---------.---', 'BaDashFrameGrain', true)
+    -- Left Voyager half (angled `/` perspective, 3 full ortho key rows + angled thumb cluster)
+    canvas:put(mat_x + 2,  kb_y,     '/[][][][][][]/', 'BaDashFooter', true)
+    canvas:put(mat_x + 2,  kb_y,     '/', 'BaDashFrame', true)
+    canvas:put(mat_x + 15, kb_y,     '/', 'BaDashFrame', true)
+    canvas:put(mat_x + 1,  kb_y + 1, '/[][][][][][]/', 'BaDashFooter', true)
+    canvas:put(mat_x + 1,  kb_y + 1, '/', 'BaDashFrame', true)
+    canvas:put(mat_x + 14, kb_y + 1, '/', 'BaDashFrame', true)
+    canvas:put(mat_x,      kb_y + 2, '/[][][][][][]/', 'BaDashFrame', true)
+    canvas:put(mat_x + 14, kb_y + 2, '\\_', 'BaDashHeaderAccent', true)
+    -- Right Voyager half (angled `\` perspective, 3 full key rows) + inner-left trackball & thumb cluster
+    canvas:put(mat_x + 33, kb_y,     '\\[][][][][][]\\', 'BaDashFooter', true)
+    canvas:put(mat_x + 33, kb_y,     '\\', 'BaDashFrame', true)
+    canvas:put(mat_x + 46, kb_y,     '\\', 'BaDashFrame', true)
+    canvas:put(mat_x + 29, kb_y + 1, '.(O)+', 'BaDashFooter', true)
+    canvas:put(mat_x + 31, kb_y + 1, 'O', 'BaDashArt4', true) -- glossy red trackball
+    canvas:put(mat_x + 34, kb_y + 1, '\\[][][][][][]\\', 'BaDashFooter', true)
+    canvas:put(mat_x + 34, kb_y + 1, '\\', 'BaDashFrame', true)
+    canvas:put(mat_x + 47, kb_y + 1, '\\', 'BaDashFrame', true)
+    canvas:put(mat_x + 30, kb_y + 2, '\'-\'', 'BaDashFrame', true)
+    canvas:put(mat_x + 33, kb_y + 2, '_/', 'BaDashHeaderAccent', true)
+    canvas:put(mat_x + 35, kb_y + 2, '\\[][][][][][]\\', 'BaDashFrame', true)
+  elseif H - 1 >= stand_y + 1 and bw >= 50 then
+    -- Compact 2-row angled fallback for shorter terminals (156x44)
+    local kb_y = H - 1
+    local mat_x = mid_x - 24
+    canvas:put(mat_x + 15, kb_y,     '---.---------.---', 'BaDashFrameGrain', true)
+    canvas:put(mat_x + 1,  kb_y,     '/[][][][][][]/', 'BaDashFooter', true)
+    canvas:put(mat_x + 32, kb_y,     '\\[][][][][][]\\', 'BaDashFooter', true)
+    canvas:put(mat_x,      kb_y + 1, '/[][][][][][]/', 'BaDashFrame', true)
+    canvas:put(mat_x + 14, kb_y + 1, '\\_', 'BaDashHeaderAccent', true)
+    canvas:put(mat_x + 28, kb_y + 1, '(O)_/', 'BaDashFooter', true)
+    canvas:put(mat_x + 29, kb_y + 1, 'O', 'BaDashArt4', true)
+    canvas:put(mat_x + 31, kb_y + 1, '_/', 'BaDashHeaderAccent', true)
+    canvas:put(mat_x + 33, kb_y + 1, '\\[][][][][][]\\', 'BaDashFrame', true)
   end
 end
+
+--- Draw the cozy room cat in any of its poses (sleeping left/right, stretching, walking, leaping).
+--- `foot_y` is the surface the cat rests on (radiator top `rad_top` or desk row `kb_y - 1`).
+---@param canvas BA.dashboard.Canvas
+---@param cx integer left anchor x (width ~14)
+---@param foot_y integer surface row
+---@param H integer canvas height
+---@param cs table cat state
+local function draw_cat(canvas, cx, foot_y, H, cs)
+  local pose = cs.pose or 'sleep_l'
+  if pose == 'sleep_l' then
+    -- Curled-up sleeping cat facing left (classic radiator-left / desk pose)
+    if cs.z and cs.z ~= '   ' then
+      if cs.loc == 'desk' then
+        canvas:put(cx + 12, foot_y - 2, cs.z, 'BaDashFrameGrain')
+      else
+        canvas:put(cx + 5, foot_y - 3, cs.z, 'BaDashFrameGrain')
+      end
+    end
+    canvas:put(cx + 1, foot_y - 2, '/\\_/\\  .--.', 'BaDashFooter', true)
+    canvas:put(cx,     foot_y - 1, '( ' .. (cs.face or '-.-') .. ' )/    \\', 'BaDashFooter', true)
+    canvas:put(cx + 2, foot_y - 1, cs.face or '-.-', 'BaDashDesc', true)
+    canvas:put(cx + 1, foot_y,     '(")_(")', 'BaDashDesc', true)
+    canvas:put(cx + 11, foot_y,    '~\\', 'BaDashFooter', true)
+    if cs.hang_tail and foot_y + 1 <= H then
+      canvas:put(cx + 13, foot_y + 1, cs.tail or '\\', 'BaDashFooter', true)
+    end
+  elseif pose == 'sleep_r' then
+    -- Curled-up sleeping cat facing right (on the right side of the radiator)
+    if cs.z and cs.z ~= '   ' then
+      canvas:put(cx + 6, foot_y - 3, cs.z, 'BaDashFrameGrain')
+    end
+    canvas:put(cx + 2, foot_y - 2, '.--.  /\\_/\\', 'BaDashFooter', true)
+    canvas:put(cx + 1, foot_y - 1, '/    \\( ' .. (cs.face or '-.-') .. ' )', 'BaDashFooter', true)
+    canvas:put(cx + 9, foot_y - 1, cs.face or '-.-', 'BaDashDesc', true)
+    canvas:put(cx + 1, foot_y,     '/~', 'BaDashFooter', true)
+    canvas:put(cx + 6, foot_y,     '(")_(")', 'BaDashDesc', true)
+    if cs.hang_tail and foot_y + 1 <= H then
+      canvas:put(cx, foot_y + 1, cs.tail or '/', 'BaDashFooter', true)
+    end
+  elseif pose == 'stretch_r' then
+    canvas:put(cx + 1, foot_y - 2, '.---. /\\_/\\', 'BaDashFooter', true)
+    canvas:put(cx,     foot_y - 1, '/  _ \\( o.o )', 'BaDashFooter', true)
+    canvas:put(cx + 8, foot_y - 1, 'o.o', 'BaDashDesc', true)
+    canvas:put(cx + 1, foot_y,     '| |    | |', 'BaDashDesc', true)
+  elseif pose == 'stretch_l' then
+    canvas:put(cx + 1, foot_y - 2, '/\\_/\\ .---.', 'BaDashFooter', true)
+    canvas:put(cx,     foot_y - 1, '( o.o )/ _  \\', 'BaDashFooter', true)
+    canvas:put(cx + 2, foot_y - 1, 'o.o', 'BaDashDesc', true)
+    canvas:put(cx + 2, foot_y,     '| |    | |', 'BaDashDesc', true)
+  elseif pose == 'walk_r' then
+    local legs = cs.stride and '/ \\   / \\' or '| |   | |'
+    canvas:put(cx + 1, foot_y - 2, '|  .---./\\_/\\', 'BaDashFooter', true)
+    canvas:put(cx + 1, foot_y - 1, '\\_/    ( o.o)', 'BaDashFooter', true)
+    canvas:put(cx + 10, foot_y - 1, 'o.o', 'BaDashDesc', true)
+    canvas:put(cx + 3, foot_y,     legs, 'BaDashDesc', true)
+  elseif pose == 'walk_l' then
+    local legs = cs.stride and '/ \\   / \\' or '| |   | |'
+    canvas:put(cx,     foot_y - 2, '/\\_/\\.---.  |', 'BaDashFooter', true)
+    canvas:put(cx,     foot_y - 1, '(o.o )    \\_/', 'BaDashFooter', true)
+    canvas:put(cx + 1, foot_y - 1, 'o.o', 'BaDashDesc', true)
+    canvas:put(cx + 2, foot_y,     legs, 'BaDashDesc', true)
+  elseif pose == 'crouch_r' then
+    canvas:put(cx + 6, foot_y - 2, '/\\_/\\', 'BaDashFooter', true)
+    canvas:put(cx + 1, foot_y - 1, '.--._( o.o )', 'BaDashFooter', true)
+    canvas:put(cx + 8, foot_y - 1, 'o.o', 'BaDashDesc', true)
+    canvas:put(cx,     foot_y,     '/~~  (")_(")', 'BaDashDesc', true)
+  elseif pose == 'crouch_l' then
+    canvas:put(cx + 1, foot_y - 2, '/\\_/\\', 'BaDashFooter', true)
+    canvas:put(cx,     foot_y - 1, '( o.o )_.--.', 'BaDashFooter', true)
+    canvas:put(cx + 2, foot_y - 1, 'o.o', 'BaDashDesc', true)
+    canvas:put(cx + 1, foot_y,     '(")_(")  ~~\\', 'BaDashDesc', true)
+  elseif pose == 'leap_r' then
+    canvas:put(cx + 3, foot_y - 2, '.--./\\_/\\', 'BaDashFooter', true)
+    canvas:put(cx + 1, foot_y - 1, '__/    (o.o)', 'BaDashFooter', true)
+    canvas:put(cx + 9, foot_y - 1, 'o.o', 'BaDashDesc', true)
+    canvas:put(cx,     foot_y,     '/          \\', 'BaDashDesc', true)
+  elseif pose == 'leap_l' then
+    canvas:put(cx + 1, foot_y - 2, '/\\_/\\.--.', 'BaDashFooter', true)
+    canvas:put(cx + 1, foot_y - 1, '(o.o)    \\__', 'BaDashFooter', true)
+    canvas:put(cx + 2, foot_y - 1, 'o.o', 'BaDashDesc', true)
+    canvas:put(cx + 1, foot_y,     '/          \\', 'BaDashDesc', true)
+  end
+end
+
+--- Build a calm, realistic cat timeline:
+---   Sleeps on radiator left -> walks across to radiator right & sleeps ~1 min ->
+---   jumps to the desk & sleeps ~1 min under the monitor above the keyboard -> jumps back to radiator!
+---@return { states: table[], intervals: integer[] }
+local function build_cat_timeline()
+  local states, intervals = {}, {}
+  local function push(st, ms)
+    states[#states + 1] = st
+    intervals[#intervals + 1] = ms
+  end
+
+  local sleep_cycle_l = {
+    { z = '  z', face = '-.-', tail = '\\' },
+    { z = ' z ', face = '-.-', tail = '|'  },
+    { z = '  Z', face = '-w-', tail = '/'  },
+    { z = '   ', face = '-.-', tail = '|'  },
+  }
+  local sleep_cycle_r = {
+    { z = '  z', face = '-.-', tail = '/'  },
+    { z = ' z ', face = '-.-', tail = '|'  },
+    { z = '  Z', face = '-w-', tail = '\\' },
+    { z = '   ', face = '-.-', tail = '|'  },
+  }
+
+  local function push_sleep(loc, pose, beats, ms_per_beat, cycle, hang_tail)
+    for i = 1, beats do
+      local sc = cycle[((i - 1) % #cycle) + 1]
+      push({
+        loc = loc,
+        pose = pose,
+        z = sc.z,
+        face = sc.face,
+        tail = sc.tail,
+        hang_tail = hang_tail,
+      }, ms_per_beat)
+    end
+  end
+
+  -- 1. Opens sleeping cozily on the LEFT side of the warm radiator (~22s initial nap)
+  push_sleep('rad_l', 'sleep_l', 8, 2800, sleep_cycle_l, true)
+
+  -- 2. Wakes up, stretches, and walks calmly across to the RIGHT side of the radiator
+  push({ loc = 'rad_l', pose = 'stretch_r' }, 1500)
+  local rad_steps = 7
+  for i = 1, rad_steps do
+    push({
+      loc = 'rad_walk',
+      t = (i - 1) / (rad_steps - 1),
+      pose = 'walk_r',
+      stride = (i % 2 == 1),
+    }, 380)
+  end
+
+  -- 3. Sleeps soundly on the RIGHT side of the radiator (~60 seconds!)
+  push_sleep('rad_r', 'sleep_r', 21, 2850, sleep_cycle_r, true)
+
+  -- 4. Wakes up, crouches at the radiator edge, leaps gracefully onto the desk & walks under the monitor!
+  push({ loc = 'rad_r', pose = 'stretch_r' }, 1400)
+  push({ loc = 'rad_r', pose = 'crouch_r'  }, 900)
+  local leap_arc = {
+    { t = 0.20, arc = -2 },
+    { t = 0.50, arc = -3 },
+    { t = 0.80, arc = -2 },
+  }
+  for _, la in ipairs(leap_arc) do
+    push({ loc = 'jump_to_desk', t = la.t, arc = la.arc, pose = 'leap_r' }, 320)
+  end
+  local dw_n = 6
+  for i = 1, dw_n do
+    push({
+      loc = 'desk_walk_in',
+      t = (i - 1) / (dw_n - 1),
+      pose = 'walk_r',
+      stride = (i % 2 == 1),
+    }, 360)
+  end
+
+  -- 5. Curled up sleeping on the desk directly under the monitor & above the ZSA Voyager keyboard (~60 seconds!)
+  push_sleep('desk', 'sleep_l', 21, 2850, sleep_cycle_l, false)
+
+  -- 6. Wakes up, stretches on the desk, walks left to desk edge, leaps back to radiator & returns to left spot
+  push({ loc = 'desk', pose = 'stretch_l' }, 1400)
+  for i = 1, dw_n do
+    push({
+      loc = 'desk_walk_out',
+      t = 1.0 - ((i - 1) / (dw_n - 1)),
+      pose = 'walk_l',
+      stride = (i % 2 == 1),
+    }, 360)
+  end
+  push({ loc = 'desk_edge', pose = 'crouch_l' }, 900)
+  for _, la in ipairs(leap_arc) do
+    push({ loc = 'jump_to_rad', t = la.t, arc = la.arc, pose = 'leap_l' }, 320)
+  end
+  for i = 1, rad_steps do
+    push({
+      loc = 'rad_walk',
+      t = 1.0 - ((i - 1) / (rad_steps - 1)),
+      pose = 'walk_l',
+      stride = (i % 2 == 1),
+    }, 380)
+  end
+
+  -- 7. Settles back onto the LEFT side of the radiator (~38s + 22s on loop = ~60s total nap!)
+  push_sleep('rad_l', 'sleep_l', 14, 2750, sleep_cycle_l, true)
+
+  return { states = states, intervals = intervals }
+end
+
+local CAT_TIMELINE = build_cat_timeline()
 
 ---@type BA.dashboard.Theme
 return {
@@ -279,11 +498,11 @@ return {
           { s1 = '   ) (   ', s2 = '  ( )    ', s3 = '   )  (  ' },
         },
       },
-      -- Raindrops sliding diagonally across the dark night windowpanes (~1.05s)
+      -- Raindrops streaming diagonally down-left across the entire night window (~900ms, matched to mod 6)
       win_rain = {
-        interval_ms = 1050,
+        interval_ms = 900,
         initial_delay_ms = 750,
-        states = { 1, 2, 3, 4 },
+        states = { 0, 1, 2, 3, 4, 5 },
       },
       -- Standing outdoor floodlight + warm candle flame & monitor LED
       flood = {
@@ -322,16 +541,12 @@ return {
           { level = 0, bolt = 0 },
         },
       },
-      -- Sleeping cat curled up on the warm radiator: gentle tail sway & floating zzz (~2.4s)
+      -- Cozy cat changing spots: naps on radiator left -> walks to radiator right (~1m) ->
+      -- leaps onto the desk & naps under the monitor above the keyboard (~1m) -> leaps back!
       cat = {
-        interval_ms = 2400,
-        initial_delay_ms = 1600,
-        states = {
-          { z = '  z', face = '-.-', tail = '\\' },
-          { z = ' z ', face = '-.-', tail = '|'  },
-          { z = '  Z', face = '-w-', tail = '/'  },
-          { z = '   ', face = '-.-', tail = '|'  },
-        },
+        interval_ms = CAT_TIMELINE.intervals,
+        initial_delay_ms = CAT_TIMELINE.intervals[1],
+        states = CAT_TIMELINE.states,
       },
     },
     render = function(canvas, s, ctx)
@@ -372,6 +587,7 @@ return {
       end
 
       -- 1. LEFT WALL: FULL-HEIGHT WIDE APARTMENT WINDOW (extends cleanly to left edge, upper transom + wide ~1:1 main pane!)
+      local rad_geom = nil
       if has_left_wall then
         -- Window starts high (wy = 4, rod at y = 3 right under fairy lights — zero giant ceiling!)
         -- and spans the left wall up to a clean 2-col gap beside the foreground monitor casing
@@ -509,20 +725,6 @@ return {
           end
         end
 
-        -- Cool midnight rain streaming on the window glass directly IN FRONT of the distant panelka!
-        local rain_hl = (flash_lvl == 2) and 'BaDashHeader'
-          or (flash_lvl == 1 and 'BaDashHeaderAccent' or 'BaDashArtDim')
-        for y = wy + 1, wbot - 1 do
-          for x = wx + 1, wx + ww - 3, 4 do
-            local h = (x + y * 3 + rphase) % 5
-            if h == 0 then
-              canvas:put(x, y, '/', rain_hl)
-            elseif h == 2 then
-              canvas:put(x + 1, y, "'", flash_lvl == 2 and 'BaDashHeaderAccent' or 'BaDashDir')
-            end
-          end
-        end
-
         -- Standing outdoor street floodlight casting a generous 3-tier feathered beam across the wide rainy pane!
         local fl_x = wx + ww - 7
         local fl_top = transom_y + 2
@@ -583,6 +785,29 @@ return {
           end
         end
 
+        -- Cool midnight rain streaming diagonally across the FULL window glass (wx .. wx + ww - 2),
+        -- drawn AFTER the distant panelka & outdoor floodlight pillar so rain clearly starts from the
+        -- top & right window edges all the way across the pane!
+        local rain_hl = (flash_lvl == 2) and 'BaDashHeader'
+          or (flash_lvl == 1 and 'BaDashHeaderAccent' or 'BaDashArtDim')
+        local mist_hl = (flash_lvl == 2) and 'BaDashHeaderAccent' or 'BaDashDir'
+        local rain_offs = { 0, 4, 2, 5, 1, 3, 4, 1, 5, 2, 0, 3, 1 }
+        for y = wy + 1, wbot - 1 do
+          for x = wx, wx + ww - 2 do
+            local diag = x + y
+            local dmod = diag % 5
+            if dmod == 0 or dmod == 2 then
+              local off = rain_offs[(diag % #rain_offs) + 1]
+              local phase = (y - rphase + off) % 6
+              if phase == 0 then
+                canvas:put(x, y, '/', rain_hl)
+              elseif phase == 3 and dmod == 0 then
+                canvas:put(x, y, "'", mist_hl)
+              end
+            end
+          end
+        end
+
         -- Classic upper horizontal transom bar (keeps the main rainy pane wide & square, never skinny!)
         canvas:put(wx, transom_y, string.rep('-', ww - 1) .. '+', win_frame_hl, true)
         -- Subtle vertical mullion ONLY in the upper transom pane + side latch handle `[` on the right jamb
@@ -638,24 +863,23 @@ return {
           end
 
           if has_cat then
-            local cat = s.cat or { z = '  z', face = '-.-', tail = '\\' }
-            local cx = rad_x + 4
-            -- Faint warm heat rising off the right half of the radiator beside the sleeping cat
+            local left_cx = rad_x + 3
+            local right_cx = math.max(left_cx + 4, rad_x + rad_w - 16)
+            rad_geom = { left_x = left_cx, right_x = right_cx, top = rad_top, x = rad_x, w = rad_w }
+            -- Faint warm heat rising off whichever side of the radiator is currently empty
             local heat = (gphase % 2 == 0) and '~   ~' or '  ~  '
-            if cx + 16 < rad_x + rad_w - 2 then
-              canvas:put(cx + 15, rad_top - 1, heat, 'BaDashFrameGrain')
-            end
-            -- Gentle floating sleep `z` tucked under the window sill
-            canvas:put(cx + 5, rad_top - 3, cat.z, 'BaDashFrameGrain')
-            -- Curled-up sleeping cat resting snugly on top of the warm radiator
-            canvas:put(cx + 1, rad_top - 2, '/\\_/\\  .--.', 'BaDashFooter', true)
-            canvas:put(cx,     rad_top - 1, '( ' .. cat.face .. ' )/    \\', 'BaDashFooter', true)
-            canvas:put(cx + 2, rad_top - 1, cat.face, 'BaDashDesc', true)
-            -- Little tucked paws on the radiator top + tail curving gently over the warm front edge!
-            canvas:put(cx + 1, rad_top,     '(")_(")', 'BaDashDesc', true)
-            canvas:put(cx + 11, rad_top,    '~\\', 'BaDashFooter', true)
-            if rad_top + 1 <= H then
-              canvas:put(cx + 13, rad_top + 1, cat.tail, 'BaDashFooter', true)
+            local cs_now = s.cat or CAT_TIMELINE.states[1]
+            if cs_now.loc == 'rad_l' then
+              if left_cx + 16 < rad_x + rad_w - 2 then
+                canvas:put(left_cx + 15, rad_top - 1, heat, 'BaDashFrameGrain')
+              end
+            elseif cs_now.loc == 'rad_r' then
+              if rad_x + 3 + 5 < right_cx then
+                canvas:put(rad_x + 3, rad_top - 1, heat, 'BaDashFrameGrain')
+              end
+            else
+              local wide_heat = (gphase % 2 == 0) and '~   ~   ~   ~   ~' or '  ~   ~   ~   ~  '
+              canvas:put(rad_x + 4, rad_top - 1, wide_heat:sub(1, math.max(5, rad_w - 8)), 'BaDashFrameGrain')
             end
           else
             local heat = (gphase % 2 == 0) and '~   ~   ~   ~   ~' or '  ~   ~   ~   ~  '
@@ -900,29 +1124,23 @@ return {
           canvas:put(lamp_x - 2, lamp_base_y, '====', 'BaDashArt1', true)
         end
 
-        -- 4b. TRUE-SCALE FOREGROUND CERAMIC COFFEE MUG (11-col body x 5 rows = ~1:1 real mug, forward of lamp!)
-        local mx = right_start + (wide_fg and 4 or 1)
-        local mug_bot = H - 1 -- Leaves 1 clean row of foreground desk edge below the mug, matching the photo!
-        local my = mug_bot - 5
+        -- 4b. TRUE-SCALE FOREGROUND CERAMIC COFFEE MUG (7-col body x 4 rows + 2-col handle, proportional to keyboard!)
+        local mx = right_start + (wide_fg and 5 or 2)
+        local mug_bot = H - 1
+        local my = mug_bot - 3
         -- Subtle wispy steam rising gently above the coffee
-        canvas:put(mx + 1, my - 3, s.steam.s1, 'BaDashFrameGrain', true)
-        canvas:put(mx + 1, my - 2, s.steam.s2, 'BaDashFooter', true)
-        canvas:put(mx + 1, my - 1, s.steam.s3, 'BaDashDesc', true)
+        canvas:put(mx, my - 2, s.steam.s1:sub(2, 7), 'BaDashFrameGrain', false)
+        canvas:put(mx, my - 1, s.steam.s2:sub(2, 7), 'BaDashFooter', false)
 
-        -- Clean 11-col ceramic body + 3-col curved handle (5 rows tall + rim shadow = true mug!)
-        -- Shadow side in muted terracotta/stone (Art4); right wall & handle catch warm amber rim-light from the lamp!
-        canvas:put(mx + 1, my,     '.-------.', 'BaDashDesc', true)
-        canvas:put(mx,     my + 1, '/ ~~~~~~~ \\', 'BaDashDesc', true)
-        canvas:put(mx + 2, my + 1, '~~~~~~~', 'BaDashArt1', true)
-        canvas:put(mx,     my + 2, '|\'-------\'|_', 'BaDashArt4', true)
-        canvas:put(mx + 1, my + 2, '\'-------\'', 'BaDashDesc', true)
-        canvas:put(mx + 10, my + 2, '|_', 'BaDashArt1', true)
-        canvas:put(mx,     my + 3, '|         | \\', 'BaDashArt4', true)
-        canvas:put(mx + 10, my + 3, '| \\', 'BaDashArt3', true)
-        canvas:put(mx,     my + 4, '|         |_/', 'BaDashArt4', true)
-        canvas:put(mx + 10, my + 4, '|_/', 'BaDashArt1', true)
-        canvas:put(mx + 1, mug_bot, '\\_______/', 'BaDashArt4', true)
-        canvas:put(mx + 7, mug_bot, '__/', 'BaDashArt1', true)
+        -- Clean 7x4 ceramic mug body + 2-col curved handle catching warm amber rim-light from the lamp
+        canvas:put(mx,     my,     '.-----.', 'BaDashDesc', true)
+        canvas:put(mx,     my + 1, '|~~~~~|-.', 'BaDashArt4', true)
+        canvas:put(mx + 1, my + 1, '~~~~~', 'BaDashArt1', true)
+        canvas:put(mx + 6, my + 1, '|-.', 'BaDashArt1', true)
+        canvas:put(mx,     my + 2, '|     | |', 'BaDashArt4', true)
+        canvas:put(mx + 6, my + 2, '| |', 'BaDashArt3', true)
+        canvas:put(mx,     mug_bot, '\'-----\'-\'', 'BaDashArt4', true)
+        canvas:put(mx + 5, mug_bot, '-\'-\'', 'BaDashArt1', true)
 
         -- Subtle closed notebook & pen resting flat in the bottom-right foreground corner of the desk (if space!)
         if wide_fg and W - (mx + 16) >= 14 and H >= 34 then
@@ -935,6 +1153,57 @@ return {
       -- 5. CENTRAL FOREGROUND MONITOR + STAND + KEYBOARD & MOUSE
       if mask then
         draw_monitor_frame(canvas, mask, W, H, desk_back, s.flood.led)
+      end
+
+      -- 6. ANIMATED COZY CAT (drawn in foreground so leaps & desk nap sit cleanly over desk/stand,
+      --    below the monitor chin and right above the ZSA Voyager split keyboard!)
+      if rad_geom then
+        local cs = s.cat or CAT_TIMELINE.states[1]
+        local mid_x = mask and math.floor((mask.left + mask.right) / 2) or math.floor(W / 2)
+        local chin_y = mask and (mask.bottom + 2) or (desk_back - 1)
+        local stand_y = math.min(H - 2, math.max(chin_y + 1, desk_back + 1))
+        local kb_top = (H - 2 >= stand_y + 1) and (H - 2) or (H - 1)
+        local can_desk_cat = mask ~= nil and (kb_top - chin_y >= 4)
+        local desk_cat_y = kb_top - 1
+        local desk_edge_x = math.max(rad_geom.right_x + 8, desk_left + 1)
+        local desk_spot_x = mid_x - 6
+
+        local loc = cs.loc or 'rad_l'
+        if not can_desk_cat and (loc == 'desk' or loc == 'desk_edge' or loc == 'desk_walk_in'
+          or loc == 'desk_walk_out' or loc == 'jump_to_desk' or loc == 'jump_to_rad') then
+          -- On shorter terminals (156x44) where <4 rows sit between chin & keyboard, nap on radiator right
+          draw_cat(canvas, rad_geom.right_x, rad_geom.top, H, {
+            pose = 'sleep_r',
+            z = cs.z or '  z',
+            face = cs.face or '-.-',
+            tail = cs.tail or '/',
+            hang_tail = true,
+          })
+        elseif loc == 'rad_l' then
+          draw_cat(canvas, rad_geom.left_x, rad_geom.top, H, cs)
+        elseif loc == 'rad_r' then
+          draw_cat(canvas, rad_geom.right_x, rad_geom.top, H, cs)
+        elseif loc == 'rad_walk' then
+          local rx = math.floor(rad_geom.left_x + (rad_geom.right_x - rad_geom.left_x) * (cs.t or 0) + 0.5)
+          draw_cat(canvas, rx, rad_geom.top, H, cs)
+        elseif loc == 'jump_to_desk' then
+          local t = cs.t or 0.5
+          local jx = math.floor(rad_geom.right_x + (desk_edge_x - rad_geom.right_x) * t + 0.5)
+          local jy = math.floor(rad_geom.top + (desk_cat_y - rad_geom.top) * t + (cs.arc or -2) + 0.5)
+          draw_cat(canvas, jx, jy, H, cs)
+        elseif loc == 'desk_walk_in' or loc == 'desk_walk_out' then
+          local dx = math.floor(desk_edge_x + (desk_spot_x - desk_edge_x) * (cs.t or 0) + 0.5)
+          draw_cat(canvas, dx, desk_cat_y, H, cs)
+        elseif loc == 'desk_edge' then
+          draw_cat(canvas, desk_edge_x, desk_cat_y, H, cs)
+        elseif loc == 'desk' then
+          draw_cat(canvas, desk_spot_x, desk_cat_y, H, cs)
+        elseif loc == 'jump_to_rad' then
+          local t = cs.t or 0.5
+          local jx = math.floor(desk_edge_x + (rad_geom.right_x - desk_edge_x) * t + 0.5)
+          local jy = math.floor(desk_cat_y + (rad_geom.top - desk_cat_y) * t + (cs.arc or -2) + 0.5)
+          draw_cat(canvas, jx, jy, H, cs)
+        end
       end
     end,
   },

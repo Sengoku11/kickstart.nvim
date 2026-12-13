@@ -129,26 +129,333 @@ local function draw_monitor_frame(canvas, mask, W, H, desk_y, led, rgb_phase)
     canvas:put(bx, stand_y, '.' .. string.rep('=', base_w - 2) .. '.', 'BaDashFrame', true)
   end
 
-  -- Foreground dark desk mat + ZSA Voyager split keyboard (festive subtle RGB thumb keys + TRRS cable) + mouse
-  local kb_y = H - 1
-  if kb_y >= stand_y + 1 and bw >= 42 then
-    local mat_x = mid_x - 21
-    local r1 = '| .-[][][][][]-.----.-[][][][][]-.  .--. |'
-    local r2 = '| \'-[][][][][]-.\\  /.-[][][][][]-\'  \'--\' |'
-    local thumb_l_hl = (rgb_phase % 2 == 0) and 'BaDashHeaderAccent' or 'BaDashArt4'
-    local thumb_r_hl = (rgb_phase % 2 == 0) and 'BaDashArt2' or 'BaDashHeaderAccent'
-    canvas:put(mat_x,      kb_y,     r1, 'BaDashFrameGrain', true)
-    canvas:put(mat_x + 2,  kb_y,     '.-[][][][][]-.', 'BaDashFooter', true)
-    canvas:put(mat_x + 20, kb_y,     '.-[][][][][]-.', 'BaDashFooter', true)
-    canvas:put(mat_x + 36, kb_y,     '.--.', 'BaDashFooter', true)
-    canvas:put(mat_x,      kb_y + 1, r2, 'BaDashFrameGrain', true)
-    canvas:put(mat_x + 2,  kb_y + 1, '\'-[][][][][]-.', 'BaDashFrame', true)
-    canvas:put(mat_x + 16, kb_y + 1, '\\', thumb_l_hl, true)
-    canvas:put(mat_x + 19, kb_y + 1, '/', thumb_r_hl, true)
-    canvas:put(mat_x + 20, kb_y + 1, '.-[][][][][]-\'', 'BaDashFrame', true)
-    canvas:put(mat_x + 36, kb_y + 1, '\'--\'', 'BaDashFrame', true)
+  -- Foreground angled wide-split ZSA Voyager (3 key rows, connected TRRS cable, inner-left trackball)
+  local thumb_l_hl = (rgb_phase % 2 == 0) and 'BaDashHeaderAccent' or 'BaDashArt4'
+  local thumb_r_hl = (rgb_phase % 2 == 0) and 'BaDashArt2' or 'BaDashHeaderAccent'
+  if H - 2 >= stand_y + 1 and bw >= 50 then
+    local kb_y = H - 2
+    local mat_x = mid_x - 24
+    -- Connected TRRS cable plugging directly into the inner-top corners of both Voyager halves
+    canvas:put(mat_x + 16, kb_y, '---.---------.---', 'BaDashFrameGrain', true)
+    -- Left Voyager half (angled `/` perspective, 3 full ortho key rows + festive RGB thumb cluster)
+    canvas:put(mat_x + 2,  kb_y,     '/[][][][][][]/', 'BaDashFooter', true)
+    canvas:put(mat_x + 2,  kb_y,     '/', 'BaDashFrame', true)
+    canvas:put(mat_x + 15, kb_y,     '/', 'BaDashFrame', true)
+    canvas:put(mat_x + 1,  kb_y + 1, '/[][][][][][]/', 'BaDashFooter', true)
+    canvas:put(mat_x + 1,  kb_y + 1, '/', 'BaDashFrame', true)
+    canvas:put(mat_x + 14, kb_y + 1, '/', 'BaDashFrame', true)
+    canvas:put(mat_x,      kb_y + 2, '/[][][][][][]/', 'BaDashFrame', true)
+    canvas:put(mat_x + 14, kb_y + 2, '\\_', thumb_l_hl, true)
+    -- Right Voyager half (angled `\` perspective, 3 full key rows) + inner-left trackball & thumb cluster
+    canvas:put(mat_x + 33, kb_y,     '\\[][][][][][]\\', 'BaDashFooter', true)
+    canvas:put(mat_x + 33, kb_y,     '\\', 'BaDashFrame', true)
+    canvas:put(mat_x + 46, kb_y,     '\\', 'BaDashFrame', true)
+    canvas:put(mat_x + 29, kb_y + 1, '.(O)+', 'BaDashFooter', true)
+    canvas:put(mat_x + 31, kb_y + 1, 'O', 'BaDashArt4', true) -- glossy red trackball
+    canvas:put(mat_x + 34, kb_y + 1, '\\[][][][][][]\\', 'BaDashFooter', true)
+    canvas:put(mat_x + 34, kb_y + 1, '\\', 'BaDashFrame', true)
+    canvas:put(mat_x + 47, kb_y + 1, '\\', 'BaDashFrame', true)
+    canvas:put(mat_x + 30, kb_y + 2, '\'-\'', 'BaDashFrame', true)
+    canvas:put(mat_x + 33, kb_y + 2, '_/', thumb_r_hl, true)
+    canvas:put(mat_x + 35, kb_y + 2, '\\[][][][][][]\\', 'BaDashFrame', true)
+  elseif H - 1 >= stand_y + 1 and bw >= 50 then
+    -- Compact 2-row angled fallback for shorter terminals (156x44)
+    local kb_y = H - 1
+    local mat_x = mid_x - 24
+    canvas:put(mat_x + 15, kb_y,     '---.---------.---', 'BaDashFrameGrain', true)
+    canvas:put(mat_x + 1,  kb_y,     '/[][][][][][]/', 'BaDashFooter', true)
+    canvas:put(mat_x + 32, kb_y,     '\\[][][][][][]\\', 'BaDashFooter', true)
+    canvas:put(mat_x,      kb_y + 1, '/[][][][][][]/', 'BaDashFrame', true)
+    canvas:put(mat_x + 14, kb_y + 1, '\\_', thumb_l_hl, true)
+    canvas:put(mat_x + 28, kb_y + 1, '(O)_/', 'BaDashFooter', true)
+    canvas:put(mat_x + 29, kb_y + 1, 'O', 'BaDashArt4', true)
+    canvas:put(mat_x + 31, kb_y + 1, '_/', thumb_r_hl, true)
+    canvas:put(mat_x + 33, kb_y + 1, '\\[][][][][][]\\', 'BaDashFrame', true)
   end
 end
+
+--- Draw the cozy Christmas cat (with its tiny festive red bow collar `^`) across all poses:
+--- perched watching snowfall, curled sleeping, stretching, walking, crouching & leaping!
+---@param canvas BA.dashboard.Canvas
+---@param cx integer left anchor x
+---@param foot_y integer surface row (radiator top or desk row above keyboard)
+---@param H integer canvas height
+---@param cs table cat state
+local function draw_christmas_cat(canvas, cx, foot_y, H, cs)
+  local pose = cs.pose or 'perch'
+  if pose == 'perch' then
+    -- Perched upright watching the snowfall & holiday lights, with tiny festive red bow `^`
+    canvas:put(cx + 4, foot_y - 3, '/\\_/\\', 'BaDashFooter', true)
+    canvas:put(cx + 3, foot_y - 2, '( ' .. (cs.eyes or 'o.o') .. ' )', 'BaDashFooter', true)
+    canvas:put(cx + 5, foot_y - 2, cs.eyes or 'o.o', 'BaDashDesc', true)
+    canvas:put(cx + 2, foot_y - 1, '/  ^  \\', 'BaDashFooter', true)
+    canvas:put(cx + 5, foot_y - 1, '^', 'BaDashArt4', true) -- festive red bow collar
+    canvas:put(cx - 1, foot_y,     (cs.tail or '~--') .. '(_)_(_)', 'BaDashFooter', true)
+    canvas:put(cx + 2, foot_y,     '(_)_(_)', 'BaDashDesc', true)
+  elseif pose == 'sleep_l' then
+    if cs.z and cs.z ~= '   ' then
+      if cs.loc == 'desk' then
+        canvas:put(cx + 12, foot_y - 2, cs.z, 'BaDashFrameGrain')
+      else
+        canvas:put(cx + 5, foot_y - 3, cs.z, 'BaDashFrameGrain')
+      end
+    end
+    canvas:put(cx + 1, foot_y - 2, '/\\_/\\  .--.', 'BaDashFooter', true)
+    canvas:put(cx,     foot_y - 1, '( ' .. (cs.face or '-.-') .. ' )/    \\', 'BaDashFooter', true)
+    canvas:put(cx + 2, foot_y - 1, cs.face or '-.-', 'BaDashDesc', true)
+    canvas:put(cx + 1, foot_y,     '(")^(")', 'BaDashDesc', true)
+    canvas:put(cx + 4, foot_y,     '^', 'BaDashArt4', true) -- tiny red bow tucked between paws
+    canvas:put(cx + 11, foot_y,    '~\\', 'BaDashFooter', true)
+    if cs.hang_tail and foot_y + 1 <= H then
+      canvas:put(cx + 13, foot_y + 1, cs.tail or '\\', 'BaDashFooter', true)
+    end
+  elseif pose == 'stretch_r' then
+    canvas:put(cx + 1, foot_y - 2, '.---. /\\_/\\', 'BaDashFooter', true)
+    canvas:put(cx,     foot_y - 1, '/  _ \\( o.o )', 'BaDashFooter', true)
+    canvas:put(cx + 8, foot_y - 1, 'o.o', 'BaDashDesc', true)
+    canvas:put(cx + 1, foot_y,     '| |    | |', 'BaDashDesc', true)
+  elseif pose == 'stretch_l' then
+    canvas:put(cx + 1, foot_y - 2, '/\\_/\\ .---.', 'BaDashFooter', true)
+    canvas:put(cx,     foot_y - 1, '( o.o )/ _  \\', 'BaDashFooter', true)
+    canvas:put(cx + 2, foot_y - 1, 'o.o', 'BaDashDesc', true)
+    canvas:put(cx + 2, foot_y,     '| |    | |', 'BaDashDesc', true)
+  elseif pose == 'walk_r' then
+    local legs = cs.stride and '/ \\   / \\' or '| |   | |'
+    canvas:put(cx + 1, foot_y - 2, '|  .---./\\_/\\', 'BaDashFooter', true)
+    canvas:put(cx + 1, foot_y - 1, '\\_/    ( o.o)', 'BaDashFooter', true)
+    canvas:put(cx + 10, foot_y - 1, 'o.o', 'BaDashDesc', true)
+    canvas:put(cx + 3, foot_y,     legs, 'BaDashDesc', true)
+  elseif pose == 'walk_l' then
+    local legs = cs.stride and '/ \\   / \\' or '| |   | |'
+    canvas:put(cx,     foot_y - 2, '/\\_/\\.---.  |', 'BaDashFooter', true)
+    canvas:put(cx,     foot_y - 1, '(o.o )    \\_/', 'BaDashFooter', true)
+    canvas:put(cx + 1, foot_y - 1, 'o.o', 'BaDashDesc', true)
+    canvas:put(cx + 2, foot_y,     legs, 'BaDashDesc', true)
+  elseif pose == 'crouch_r' then
+    canvas:put(cx + 6, foot_y - 2, '/\\_/\\', 'BaDashFooter', true)
+    canvas:put(cx + 1, foot_y - 1, '.--._( o.o )', 'BaDashFooter', true)
+    canvas:put(cx + 8, foot_y - 1, 'o.o', 'BaDashDesc', true)
+    canvas:put(cx,     foot_y,     '/~~  (")_(")', 'BaDashDesc', true)
+  elseif pose == 'crouch_l' then
+    canvas:put(cx + 1, foot_y - 2, '/\\_/\\', 'BaDashFooter', true)
+    canvas:put(cx,     foot_y - 1, '( o.o )_.--.', 'BaDashFooter', true)
+    canvas:put(cx + 2, foot_y - 1, 'o.o', 'BaDashDesc', true)
+    canvas:put(cx + 1, foot_y,     '(")_(")  ~~\\', 'BaDashDesc', true)
+  elseif pose == 'leap_r' then
+    canvas:put(cx + 3, foot_y - 2, '.--./\\_/\\', 'BaDashFooter', true)
+    canvas:put(cx + 1, foot_y - 1, '__/    (o.o)', 'BaDashFooter', true)
+    canvas:put(cx + 9, foot_y - 1, 'o.o', 'BaDashDesc', true)
+    canvas:put(cx,     foot_y,     '/          \\', 'BaDashDesc', true)
+  elseif pose == 'leap_l' then
+    canvas:put(cx + 1, foot_y - 2, '/\\_/\\.--.', 'BaDashFooter', true)
+    canvas:put(cx + 1, foot_y - 1, '(o.o)    \\__', 'BaDashFooter', true)
+    canvas:put(cx + 2, foot_y - 1, 'o.o', 'BaDashDesc', true)
+    canvas:put(cx + 1, foot_y,     '/          \\', 'BaDashDesc', true)
+  end
+end
+
+--- Build a calm Christmas cat roaming timeline:
+---   Perched on radiator right (~24s on launch) -> walks left beside stocking & sleeps (~60s) ->
+---   walks to radiator right & leaps to desk under monitor above keyboard (~60s) -> leaps back!
+---@return { states: table[], intervals: integer[] }
+local function build_christmas_cat_timeline()
+  local states, intervals = {}, {}
+  local function push(st, ms)
+    states[#states + 1] = st
+    intervals[#intervals + 1] = ms
+  end
+
+  local perch_cycle = {
+    { eyes = 'o.o', tail = '~--' },
+    { eyes = 'o.o', tail = '-~-' },
+    { eyes = '-.-', tail = '--~' },
+    { eyes = 'o.o', tail = '-~-' },
+  }
+  local sleep_cycle = {
+    { z = '  z', face = '-.-', tail = '\\' },
+    { z = ' z ', face = '-.-', tail = '|'  },
+    { z = '  Z', face = '-w-', tail = '/'  },
+    { z = '   ', face = '-.-', tail = '|'  },
+  }
+
+  local function push_perch(beats, ms_per_beat)
+    for i = 1, beats do
+      local pc = perch_cycle[((i - 1) % #perch_cycle) + 1]
+      push({ loc = 'rad_r', pose = 'perch', eyes = pc.eyes, tail = pc.tail }, ms_per_beat)
+    end
+  end
+
+  local function push_sleep(loc, beats, ms_per_beat, hang_tail)
+    for i = 1, beats do
+      local sc = sleep_cycle[((i - 1) % #sleep_cycle) + 1]
+      push({
+        loc = loc,
+        pose = 'sleep_l',
+        z = sc.z,
+        face = sc.face,
+        tail = sc.tail,
+        hang_tail = hang_tail,
+      }, ms_per_beat)
+    end
+  end
+
+  -- 1. Opens perched alertly on the RIGHT side of the radiator watching the snowfall (~24s)
+  push_perch(9, 2600)
+
+  -- 2. Stretches and walks left beside the hanging Christmas stocking, then curls up for ~60s!
+  push({ loc = 'rad_r', pose = 'stretch_l' }, 1400)
+  local rad_steps = 6
+  for i = 1, rad_steps do
+    push({
+      loc = 'rad_walk',
+      t = 1.0 - ((i - 1) / (rad_steps - 1)),
+      pose = 'walk_l',
+      stride = (i % 2 == 1),
+    }, 380)
+  end
+  push_sleep('rad_l', 21, 2850, true)
+
+  -- 3. Wakes up, stretches, walks back to radiator right edge, crouches & leaps to the desk!
+  push({ loc = 'rad_l', pose = 'stretch_r' }, 1400)
+  for i = 1, rad_steps do
+    push({
+      loc = 'rad_walk',
+      t = (i - 1) / (rad_steps - 1),
+      pose = 'walk_r',
+      stride = (i % 2 == 1),
+    }, 380)
+  end
+  push({ loc = 'rad_r', pose = 'crouch_r' }, 900)
+  local leap_arc = {
+    { t = 0.20, arc = -2 },
+    { t = 0.50, arc = -3 },
+    { t = 0.80, arc = -2 },
+  }
+  for _, la in ipairs(leap_arc) do
+    push({ loc = 'jump_to_desk', t = la.t, arc = la.arc, pose = 'leap_r' }, 320)
+  end
+  local dw_n = 6
+  for i = 1, dw_n do
+    push({
+      loc = 'desk_walk_in',
+      t = (i - 1) / (dw_n - 1),
+      pose = 'walk_r',
+      stride = (i % 2 == 1),
+    }, 360)
+  end
+
+  -- 4. Sleeps curled up on the desk right under the monitor & above the ZSA Voyager (~60s!)
+  push_sleep('desk', 21, 2850, false)
+
+  -- 5. Wakes up, stretches, walks left to desk edge & leaps gracefully back onto radiator right!
+  push({ loc = 'desk', pose = 'stretch_l' }, 1400)
+  for i = 1, dw_n do
+    push({
+      loc = 'desk_walk_out',
+      t = 1.0 - ((i - 1) / (dw_n - 1)),
+      pose = 'walk_l',
+      stride = (i % 2 == 1),
+    }, 360)
+  end
+  push({ loc = 'desk_edge', pose = 'crouch_l' }, 900)
+  for _, la in ipairs(leap_arc) do
+    push({ loc = 'jump_to_rad', t = la.t, arc = la.arc, pose = 'leap_l' }, 320)
+  end
+
+  -- 6. Settles back perched on the radiator right (~36s + 24s on loop = ~60s total!)
+  push_perch(14, 2600)
+
+  return { states = states, intervals = intervals }
+end
+
+local XMAS_CAT_TIMELINE = build_christmas_cat_timeline()
+
+--- Draw a distant pre-New-Year courtyard firework (launch -> pop -> bloom -> fading embers),
+--- strictly clipped to the sky pane inside `(x1..x2, y1..y2)`.
+---@param canvas BA.dashboard.Canvas
+---@param fx integer burst center x
+---@param fy integer burst center y
+---@param y_launch integer rooftop y where the rocket emerges
+---@param clip { x1: integer, x2: integer, y1: integer, y2: integer }
+---@param fw table firework state
+local function draw_firework(canvas, fx, fy, y_launch, clip, fw)
+  local function put(x, y, ch, hl)
+    if x >= clip.x1 and x <= clip.x2 and y >= clip.y1 and y <= clip.y2 then
+      canvas:put(x, y, ch, hl, true)
+    end
+  end
+  local stage = fw.stage
+  local c1 = fw.c1 or 'BaDashArt4'
+  local c2 = fw.c2 or 'BaDashArt3'
+
+  if stage == 'launch1' then
+    local ry = math.min(y_launch - 1, fy + math.max(2, math.floor((y_launch - fy) * 0.6)))
+    put(fx, ry,     '^', 'BaDashHeader')
+    put(fx, ry + 1, '|', 'BaDashArt3')
+    put(fx, ry + 2, ':', 'BaDashArt1')
+  elseif stage == 'launch2' then
+    local ry = math.min(y_launch - 1, fy + math.max(1, math.floor((y_launch - fy) * 0.25)))
+    put(fx, ry,     '*', 'BaDashHeader')
+    put(fx, ry + 1, '|', 'BaDashArt3')
+    put(fx, ry + 2, '.', 'BaDashArt1')
+  elseif stage == 'pop' then
+    put(fx - 1, fy - 1, '\\', c2); put(fx, fy - 1, '|', c1); put(fx + 1, fy - 1, '/', c2)
+    put(fx - 2, fy,     '-',  c1); put(fx - 1, fy, '-', c2); put(fx, fy, '*', 'BaDashHeader')
+    put(fx + 1, fy,     '-',  c2); put(fx + 2, fy, '-', c1)
+    put(fx - 1, fy + 1, '/',  c2); put(fx, fy + 1, '|', c1); put(fx + 1, fy + 1, '\\', c2)
+  elseif stage == 'bloom' then
+    put(fx - 4, fy - 2, '*', c1); put(fx, fy - 2, '|', c2); put(fx + 4, fy - 2, '*', c1)
+    put(fx - 2, fy - 1, '\\', c2); put(fx, fy - 1, '|', c1); put(fx + 2, fy - 1, '/', c2)
+    put(fx - 4, fy,     '*', c2); put(fx - 2, fy, '-', c1); put(fx, fy, '+', 'BaDashHeader')
+    put(fx + 2, fy,     '-', c1); put(fx + 4, fy, '*', c2)
+    put(fx - 2, fy + 1, '/', c2); put(fx, fy + 1, '|', c1); put(fx + 2, fy + 1, '\\', c2)
+    put(fx - 4, fy + 2, '*', c1); put(fx, fy + 2, '|', c2); put(fx + 4, fy + 2, '*', c1)
+  elseif stage == 'fade1' then
+    put(fx - 4, fy - 1, '.', c1); put(fx, fy - 1, '.', c2); put(fx + 4, fy - 1, '.', c1)
+    put(fx - 5, fy,     "'", c2); put(fx - 2, fy, '.', c1); put(fx + 2, fy, '.', c1); put(fx + 5, fy, "'", c2)
+    put(fx - 3, fy + 1, '.', c2); put(fx, fy + 1, "'", c1); put(fx + 3, fy + 1, '.', c2)
+    put(fx - 4, fy + 2, '.', 'BaDashFooter'); put(fx + 4, fy + 2, '.', 'BaDashFooter')
+  elseif stage == 'fade2' then
+    put(fx - 4, fy + 1, '.', 'BaDashFrameGrain'); put(fx, fy + 1, "'", c1); put(fx + 4, fy + 1, '.', 'BaDashFrameGrain')
+    put(fx - 2, fy + 2, "'", 'BaDashFooter'); put(fx + 2, fy + 2, "'", 'BaDashFooter')
+  end
+end
+
+--- Build a rare, festive Russian pre-New-Year courtyard fireworks timeline (~16-24s calm gaps).
+---@return { states: table[], intervals: integer[] }
+local function build_fireworks_timeline()
+  local states, intervals = {}, {}
+  local function push(st, ms)
+    states[#states + 1] = st
+    intervals[#intervals + 1] = ms
+  end
+  local function push_shot(fx_frac, fy_frac, c1, c2)
+    push({ stage = 'launch1', fx = fx_frac, fy = fy_frac, c1 = c1, c2 = c2 }, 220)
+    push({ stage = 'launch2', fx = fx_frac, fy = fy_frac, c1 = c1, c2 = c2 }, 220)
+    push({ stage = 'pop',     fx = fx_frac, fy = fy_frac, c1 = c1, c2 = c2, glint = c2 }, 260)
+    push({ stage = 'bloom',   fx = fx_frac, fy = fy_frac, c1 = c1, c2 = c2, glint = c1 }, 440)
+    push({ stage = 'fade1',   fx = fx_frac, fy = fy_frac, c1 = c1, c2 = c2 }, 420)
+    push({ stage = 'fade2',   fx = fx_frac, fy = fy_frac, c1 = c1, c2 = c2 }, 360)
+  end
+
+  -- Calm snowy opening (~8s so you see one early, then rarer ~18-24s intervals)
+  push({ stage = 'none' }, 8000)
+  -- Shot 1: Festive crimson & gold burst on the left-center sky above the panelka
+  push_shot(0.32, 0.45, 'BaDashArt4', 'BaDashArt3')
+  push({ stage = 'none' }, 18500)
+  -- Shot 2: Emerald & gold burst slightly further right
+  push_shot(0.54, 0.38, 'BaDashArt2', 'BaDashArt3')
+  push({ stage = 'none' }, 22000)
+  -- Shot 3: Brief celebratory double-salvo (icy cyan-white followed closely by crimson-gold!)
+  push_shot(0.28, 0.42, 'BaDashHeaderAccent', 'BaDashHeader')
+  push({ stage = 'none' }, 900)
+  push_shot(0.52, 0.34, 'BaDashArt4', 'BaDashArt3')
+  push({ stage = 'none' }, 16000)
+
+  return { states = states, intervals = intervals }
+end
+
+local FIREWORKS_TIMELINE = build_fireworks_timeline()
 
 ---@type BA.dashboard.Theme
 return {
@@ -312,16 +619,18 @@ return {
         initial_delay_ms = 3000,
         states = { 1, 2, 3, 4 },
       },
-      -- Cat perched on the RIGHT side of the warm radiator, watching the snow & blinking peacefully (~2.3s)
+      -- Roaming Christmas cat: perched on radiator right -> walks beside stocking (~1m) ->
+      -- leaps to desk under monitor above keyboard (~1m) -> leaps back to radiator!
       cat = {
-        interval_ms = 2300,
-        initial_delay_ms = 1500,
-        states = {
-          { eyes = 'o.o', tail = '~--' },
-          { eyes = 'o.o', tail = '-~-' },
-          { eyes = '-.-', tail = '--~' },
-          { eyes = 'o.o', tail = '-~-' },
-        },
+        interval_ms = XMAS_CAT_TIMELINE.intervals,
+        initial_delay_ms = XMAS_CAT_TIMELINE.intervals[1],
+        states = XMAS_CAT_TIMELINE.states,
+      },
+      -- Rare distant Russian pre-New-Year fireworks bursting behind the snowy panelka
+      fireworks = {
+        interval_ms = FIREWORKS_TIMELINE.intervals,
+        initial_delay_ms = FIREWORKS_TIMELINE.intervals[1],
+        states = FIREWORKS_TIMELINE.states,
       },
     },
     render = function(canvas, s, ctx)
@@ -359,6 +668,7 @@ return {
       end
 
       -- 1. LEFT WALL: WIDE SNOWY APARTMENT WINDOW + HANGING NEON STAR + SNOW-CAPPED PANELKA + RADIATOR & CAT!
+      local rad_geom = nil
       if has_left_wall then
         local wx = 1
         local ww = left_space - 4 -- 2 cols for straight right curtain + 2 cols clean gap before monitor bezel
@@ -383,14 +693,30 @@ return {
         local p_x = wx + 2
         local p_top = wbot - 12
         local pphase = s.panelka or 1
+        local fw = s.fireworks or { stage = 'none' }
+
+        -- Rare distant pre-New-Year fireworks streaking up from behind the snowy panelka!
+        if fw.stage and fw.stage ~= 'none' and p_top > transom_y + 3 then
+          local sky_top = transom_y + 1
+          local sky_bot = p_top - 1
+          local fw_x = wx + math.max(5, math.min(ww - 10, math.floor(ww * (fw.fx or 0.35))))
+          local fw_y = sky_top + math.max(2, math.min(sky_bot - sky_top - 1, math.floor((sky_bot - sky_top) * (fw.fy or 0.42))))
+          draw_firework(canvas, fw_x, fw_y, p_top, {
+            x1 = wx + 1,
+            x2 = wx + ww - 2,
+            y1 = wy + 1,
+            y2 = sky_bot,
+          }, fw)
+        end
+
         if p_top > transom_y + 2 and p_x + p_w < wx + ww - 2 then
           -- Snow-dusted rooftop TV antenna & prefab elevator shaft
           canvas:put(p_x + 5,  p_top - 2, '_|_', 'BaDashFrameGrain', true)
-          canvas:put(p_x + 12, p_top - 2, '.====.', 'BaDashHeader', true) -- snow cap on elevator roof!
+          canvas:put(p_x + 12, p_top - 2, '.====.', fw.glint or 'BaDashHeader', true) -- snow cap on elevator roof!
           canvas:put(p_x + 6,  p_top - 1, '|', 'BaDashFrameGrain', true)
           canvas:put(p_x + 12, p_top - 1, '|    |', 'BaDashFrameGrain', true)
-          -- Thick white snowdrift cap resting along the flat concrete roof parapet!
-          canvas:put(p_x, p_top, '~' .. string.rep('=', p_w - 2) .. '~', 'BaDashHeader', true)
+          -- Thick white snowdrift cap resting along the flat concrete roof parapet (catches firework glint!)
+          canvas:put(p_x, p_top, '~' .. string.rep('=', p_w - 2) .. '~', fw.glint or 'BaDashHeader', true)
 
           local floors = {
             { dy = 1, kind = 'win' },
@@ -448,19 +774,6 @@ return {
               if fy < wbot then
                 canvas:put(bx, fy, '[' .. apt.ch .. ']', apt.hl, true)
               end
-            end
-          end
-        end
-
-        -- Gentle winter snowfall drifting across the entire windowpane right IN FRONT of the snowy panelka!
-        for y = wy + 1, wbot - 1 do
-          for x = wx + 1, wx + ww - 3, 3 do
-            local drift = (x + y * 2 - sphase) % 7
-            if drift == 0 then
-              local flake = ((x + y) % 2 == 0) and '*' or '+'
-              canvas:put(x, y, flake, 'BaDashHeader')
-            elseif drift == 3 then
-              canvas:put(x, y, '.', 'BaDashArtDim')
             end
           end
         end
@@ -523,6 +836,26 @@ return {
           local p_w = math.min(10, (wx + ww - 3) - p_x)
           if p_w >= 4 then
             canvas:put(p_x, wbot - 1, string.rep('~', p_w), 'BaDashArt1')
+          end
+        end
+
+        -- Gentle winter snowfall drifting across the FULL windowpane (wx .. wx + ww - 2),
+        -- drawn AFTER the snowy panelka & outdoor floodlight pole so snow fills the entire glass!
+        local snow_offs = { 0, 4, 2, 5, 1, 3, 4, 1, 5, 2, 0, 3, 1 }
+        for y = wy + 1, wbot - 1 do
+          for x = wx, wx + ww - 2 do
+            local diag = x + y
+            local dmod = diag % 5
+            if dmod == 0 or dmod == 2 then
+              local off = snow_offs[(diag % #snow_offs) + 1]
+              local phase = (y - (sphase - 1) + off) % 6
+              if phase == 0 then
+                local flake = ((x + y) % 2 == 0) and '*' or '+'
+                canvas:put(x, y, flake, 'BaDashHeader')
+              elseif phase == 3 and dmod == 0 then
+                canvas:put(x, y, '.', 'BaDashArtDim')
+              end
+            end
           end
         end
 
@@ -604,20 +937,24 @@ return {
           end
 
           if has_cat then
-            -- CAT MOVED TO THE RIGHT HALF OF THE RADIATOR (sitting perched facing left, blinking & tail waving!)
-            local cat = s.cat or { eyes = 'o.o', tail = '~--' }
-            local cx = rad_x + rad_w - 13
-            -- Gentle rising heat shimmer on the empty left-center of the radiator
+            local left_cx = rad_x + 6 -- stays cleanly right of the hanging Christmas stocking
+            local right_cx = math.max(left_cx + 4, rad_x + rad_w - 15)
+            local perch_cx = rad_x + rad_w - 13
+            rad_geom = { left_x = left_cx, right_x = right_cx, perch_x = perch_cx, top = rad_top }
             local heat = (hphase % 2 == 0) and '~   ~' or '  ~  '
-            canvas:put(rad_x + 6, rad_top - 1, heat, 'BaDashFrameGrain')
-            -- Perched alert cozy cat watching the holiday lights & snowfall from the warm radiator right side!
-            canvas:put(cx + 4, rad_top - 3, '/\\_/\\', 'BaDashFooter', true)
-            canvas:put(cx + 3, rad_top - 2, '( ' .. cat.eyes .. ' )', 'BaDashFooter', true)
-            canvas:put(cx + 5, rad_top - 2, cat.eyes, 'BaDashDesc', true)
-            canvas:put(cx + 2, rad_top - 1, '/  ^  \\', 'BaDashFooter', true)
-            canvas:put(cx + 5, rad_top - 1, '^', 'BaDashArt4', true) -- tiny festive red bow collar!
-            canvas:put(cx - 1, rad_top,     cat.tail .. '(_)_(_)', 'BaDashFooter', true)
-            canvas:put(cx + 2, rad_top,     '(_)_(_)', 'BaDashDesc', true)
+            local cs_now = s.cat or XMAS_CAT_TIMELINE.states[1]
+            if cs_now.loc == 'rad_r' then
+              if rad_x + 6 + 5 < right_cx then
+                canvas:put(rad_x + 6, rad_top - 1, heat, 'BaDashFrameGrain')
+              end
+            elseif cs_now.loc == 'rad_l' then
+              if left_cx + 15 < rad_x + rad_w - 2 then
+                canvas:put(left_cx + 15, rad_top - 1, heat, 'BaDashFrameGrain')
+              end
+            else
+              local wide_heat = (hphase % 2 == 0) and '~   ~   ~   ~   ~' or '  ~   ~   ~   ~  '
+              canvas:put(rad_x + 6, rad_top - 1, wide_heat:sub(1, math.max(5, rad_w - 10)), 'BaDashFrameGrain')
+            end
           else
             local heat = (hphase % 2 == 0) and '~   ~   ~   ~   ~' or '  ~   ~   ~   ~  '
             canvas:put(rad_x + 4, sill_y + 1, heat:sub(1, rad_w - 8), 'BaDashFrameGrain')
@@ -883,39 +1220,32 @@ return {
           canvas:put(lamp_x - 2, lamp_base_y, '====', 'BaDashArt1', true)
         end
 
-        -- 4c. BRAND NEW FESTIVE WINTER MUG: Nordic-knit crimson & snow-white hot cocoa mug with marshmallows & candy cane!
-        local mx = right_start + (wide_fg and 4 or 1)
+        -- 4c. FESTIVE WINTER MUG (7-col body x 4 rows + handle & tiny candy cane, proportional to keyboard!)
+        local mx = right_start + (wide_fg and 5 or 2)
         local mug_bot = H - 1
-        local my = mug_bot - 5
+        local my = mug_bot - 3
         -- Subtle wispy hot-cocoa steam curls
-        canvas:put(mx + 1, my - 3, s.steam.s1, 'BaDashFrameGrain', true)
-        canvas:put(mx + 1, my - 2, s.steam.s2, 'BaDashFooter', true)
-        canvas:put(mx + 1, my - 1, s.steam.s3, 'BaDashDesc', true)
-        -- Striped candy cane hook peeking out of the right side of the cocoa mug!
-        canvas:put(mx + 10, my - 1, '.-.', 'BaDashArt4', true)
-        canvas:put(mx + 11, my - 1, '-', 'BaDashHeader', true)
+        canvas:put(mx,     my - 2, s.steam.s1:sub(2, 7), 'BaDashFrameGrain', false)
+        canvas:put(mx,     my - 1, s.steam.s2:sub(2, 7), 'BaDashFooter', false)
+        -- Tiny striped candy cane hook peeking out of the right side of the cocoa mug
+        canvas:put(mx + 7, my - 1, '.-.', 'BaDashArt4', true)
+        canvas:put(mx + 8, my - 1, '-', 'BaDashHeader', true)
 
-        -- Rounded holiday knit mug (11-col body x 5 rows + 3-col handle = true ceramic mug proportion!)
-        canvas:put(mx + 1, my,     '.-------.', 'BaDashHeader', true)
-        canvas:put(mx + 10, my,    '/', 'BaDashArt4', true) -- candy cane stem leaning cleanly at rim edge
-        canvas:put(mx,     my + 1, '/ o ~ o ~ \\', 'BaDashHeader', true)
+        -- Rounded holiday knit mug (7x4 body + 2-col curved handle)
+        canvas:put(mx,     my,     '.-----.', 'BaDashHeader', true)
+        canvas:put(mx + 7, my,     '/', 'BaDashArt4', true)
+        canvas:put(mx,     my + 1, '|o~o~o|-.', 'BaDashArt4', true)
+        canvas:put(mx + 1, my + 1, 'o~o~o', 'BaDashHeader', true)
+        canvas:put(mx + 2, my + 1, '~', 'BaDashArt1', true)
         canvas:put(mx + 4, my + 1, '~', 'BaDashArt1', true)
-        canvas:put(mx + 8, my + 1, '~', 'BaDashArt1', true)
-        canvas:put(mx,     my + 2, '|\'-------\'|_', 'BaDashArt4', true)
-        canvas:put(mx + 1, my + 2, '\'-------\'', 'BaDashHeader', true)
-        canvas:put(mx + 10, my + 2, '|_', 'BaDashArt1', true)
-        -- Festive Nordic diamond/snowflake knit band `<*> <*>` in snow-white & crimson!
-        canvas:put(mx,     my + 3, '| <*> <*> | \\', 'BaDashArt4', true)
-        canvas:put(mx + 2, my + 3, '<*>', 'BaDashHeader', true)
-        canvas:put(mx + 6, my + 3, '<*>', 'BaDashHeader', true)
-        canvas:put(mx + 3, my + 3, '*', 'BaDashArt3', true)
-        canvas:put(mx + 7, my + 3, '*', 'BaDashArt3', true)
-        canvas:put(mx + 10, my + 3, '| \\', 'BaDashArt3', true)
-        canvas:put(mx,     my + 4, '| ======= |_/', 'BaDashArt4', true)
-        canvas:put(mx + 2, my + 4, '=======', 'BaDashArt2', true) -- festive pine-green knit stripe!
-        canvas:put(mx + 10, my + 4, '|_/', 'BaDashArt1', true)
-        canvas:put(mx + 1, mug_bot, '\\_______/', 'BaDashArt4', true)
-        canvas:put(mx + 7, mug_bot, '__/', 'BaDashArt1', true)
+        canvas:put(mx + 6, my + 1, '|-.', 'BaDashArt1', true)
+        canvas:put(mx,     my + 2, '| <*> | |', 'BaDashArt4', true)
+        canvas:put(mx + 2, my + 2, '<*>', 'BaDashHeader', true)
+        canvas:put(mx + 3, my + 2, '*', 'BaDashArt3', true)
+        canvas:put(mx + 6, my + 2, '| |', 'BaDashArt3', true)
+        canvas:put(mx,     mug_bot, '\'=====\'-\'', 'BaDashArt4', true)
+        canvas:put(mx + 1, mug_bot, '=====', 'BaDashArt2', true) -- festive pine-green knit stripe
+        canvas:put(mx + 6, mug_bot, '\'-\'', 'BaDashArt1', true)
 
         -- Subtle wrapped notebook/card resting flat in the bottom-right foreground corner of the desk
         if wide_fg and W - (mx + 16) >= 14 and H >= 34 then
@@ -926,9 +1256,57 @@ return {
         end
       end
 
-      -- 5. CENTRAL FOREGROUND MONITOR + STAND + ZSA VOYAGER SPLIT KEYBOARD & MOUSE
+      -- 5. CENTRAL FOREGROUND MONITOR + STAND + ZSA VOYAGER SPLIT KEYBOARD
       if mask then
         draw_monitor_frame(canvas, mask, W, H, desk_back, s.flood.led, hphase)
+      end
+
+      -- 6. ROAMING CHRISTMAS CAT (perched on radiator right -> sleeps beside stocking -> leaps to desk!)
+      if rad_geom then
+        local cs = s.cat or XMAS_CAT_TIMELINE.states[1]
+        local mid_x = mask and math.floor((mask.left + mask.right) / 2) or math.floor(W / 2)
+        local chin_y = mask and (mask.bottom + 2) or (desk_back - 1)
+        local stand_y = math.min(H - 2, math.max(chin_y + 1, desk_back + 1))
+        local kb_top = (H - 2 >= stand_y + 1) and (H - 2) or (H - 1)
+        local can_desk_cat = mask ~= nil and (kb_top - chin_y >= 4)
+        local desk_cat_y = kb_top - 1
+        local desk_edge_x = math.max(rad_geom.right_x + 8, desk_left + 1)
+        local desk_spot_x = mid_x - 6
+
+        local loc = cs.loc or 'rad_r'
+        if not can_desk_cat and (loc == 'desk' or loc == 'desk_edge' or loc == 'desk_walk_in'
+          or loc == 'desk_walk_out' or loc == 'jump_to_desk' or loc == 'jump_to_rad') then
+          draw_christmas_cat(canvas, rad_geom.perch_x, rad_geom.top, H, {
+            pose = 'perch',
+            eyes = cs.eyes or 'o.o',
+            tail = cs.tail or '~--',
+          })
+        elseif loc == 'rad_r' then
+          local rx = (cs.pose == 'perch') and rad_geom.perch_x or rad_geom.right_x
+          draw_christmas_cat(canvas, rx, rad_geom.top, H, cs)
+        elseif loc == 'rad_l' then
+          draw_christmas_cat(canvas, rad_geom.left_x, rad_geom.top, H, cs)
+        elseif loc == 'rad_walk' then
+          local rx = math.floor(rad_geom.left_x + (rad_geom.right_x - rad_geom.left_x) * (cs.t or 0) + 0.5)
+          draw_christmas_cat(canvas, rx, rad_geom.top, H, cs)
+        elseif loc == 'jump_to_desk' then
+          local t = cs.t or 0.5
+          local jx = math.floor(rad_geom.right_x + (desk_edge_x - rad_geom.right_x) * t + 0.5)
+          local jy = math.floor(rad_geom.top + (desk_cat_y - rad_geom.top) * t + (cs.arc or -2) + 0.5)
+          draw_christmas_cat(canvas, jx, jy, H, cs)
+        elseif loc == 'desk_walk_in' or loc == 'desk_walk_out' then
+          local dx = math.floor(desk_edge_x + (desk_spot_x - desk_edge_x) * (cs.t or 0) + 0.5)
+          draw_christmas_cat(canvas, dx, desk_cat_y, H, cs)
+        elseif loc == 'desk_edge' then
+          draw_christmas_cat(canvas, desk_edge_x, desk_cat_y, H, cs)
+        elseif loc == 'desk' then
+          draw_christmas_cat(canvas, desk_spot_x, desk_cat_y, H, cs)
+        elseif loc == 'jump_to_rad' then
+          local t = cs.t or 0.5
+          local jx = math.floor(desk_edge_x + (rad_geom.right_x - desk_edge_x) * t + 0.5)
+          local jy = math.floor(desk_cat_y + (rad_geom.top - desk_cat_y) * t + (cs.arc or -2) + 0.5)
+          draw_christmas_cat(canvas, jx, jy, H, cs)
+        end
       end
     end,
   },

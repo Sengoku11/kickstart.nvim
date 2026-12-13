@@ -138,12 +138,14 @@ return {
     CloudWarm    = { fg = '#fff1c9', bold = true,    ctermfg = 230,                cterm16_fg = 'Yellow' },
     CloudShade   = { fg = '#8ec5f0',                 ctermfg = 117,                cterm16_fg = 'Cyan' },
     Cream        = { fg = '#f5dfb3', bold = true,    ctermfg = 223,                cterm16_fg = 'Yellow' },
+    Skin         = { fg = '#f2b89b', bold = true,    ctermfg = 216,                cterm16_fg = 'White' },
     Sand         = { fg = '#e3be86',                 ctermfg = 180,                cterm16_fg = 'Yellow' },
     Brick        = { fg = '#e87e48', bold = true,    ctermfg = 173,                cterm16_fg = 'Red' },
     BrickDark    = { fg = '#b55028', bold = true,    ctermfg = 130,                cterm16_fg = 'DarkRed' },
     Chrome       = { fg = '#dcecf7', bold = true,    ctermfg = 195,                cterm16_fg = 'White' },
     Glass        = { fg = '#153a5e', bold = true,    ctermfg = 17,                 cterm16_fg = 'DarkBlue' },
     Ink          = { fg = '#0b141e', bold = true,    ctermfg = 232,                cterm16_fg = 'Black' },
+    Shades       = { fg = '#ffaa22', bold = true,    ctermfg = 214,                cterm16_fg = 'Yellow' },
     LeafBright   = { fg = '#78e05c', bold = true,    ctermfg = 113,                cterm16_fg = 'Green' },
     LeafDark     = { fg = '#1e6e30', bold = true,    ctermfg = 22,                 cterm16_fg = 'DarkGreen' },
     Tangerine    = { fg = '#ff7b29', bold = true,    ctermfg = 208,                cterm16_fg = 'Yellow' },
@@ -244,26 +246,90 @@ return {
     mask_pad_x = 2,
     mask_pad_y = 0,
     layers = {
-      -- Onizuka's glowing ember & tall curling white cigarette smoke rising into the blue sky (~1.2s)
+      -- Calm, unhurried Onizuka character animation (~71s loop, >80% chill idle!):
+      --   idle -> reach & drag -> tilt head up & exhale smoke while holding cig in hand ->
+      --   casual ash flick -> put cig back -> long idle -> anime shades push-up -> long idle ->
+      --   second relaxed smoke beat -> idle
+      onizuka = (function()
+        local intervals = {
+          14000, -- 1: calm idle
+          650,   -- 2: reach hand up to cig
+          1250,  -- 3: slow drag (ember flares bright)
+          1100,  -- 4: tilt head up & exhale 1 (hand holds cig at chest)
+          1100,  -- 5: head up & exhale 2
+          1100,  -- 6: head up & exhale 3
+          1050,  -- 7: head up & exhale 4 (smoke fades)
+          550,   -- 8: head lowers, flick ash (dot 1)
+          550,   -- 9: ash drifts down (dot 2)
+          650,   -- 10: return cig to mouth
+          17500, -- 11: long chill idle
+          550,   -- 12: hand rises toward temple
+          1150,  -- 13: classic anime shades push-up + glint!
+          550,   -- 14: hand lowers back to pocket
+          15000, -- 15: long chill idle
+          600,   -- 16: reach hand up
+          1150,  -- 17: slow drag
+          1100,  -- 18: head up & exhale 1
+          1100,  -- 19: head up & exhale 2
+          1050,  -- 20: head up & exhale 3
+          650,   -- 21: return cig to mouth
+          9500,  -- 22: chill idle before loop
+        }
+        local states = {
+          { pose = 'idle' },
+          { pose = 'reach' },
+          { pose = 'drag' },
+          { pose = 'exhale', step = 1 },
+          { pose = 'exhale', step = 2 },
+          { pose = 'exhale', step = 3 },
+          { pose = 'exhale', step = 4 },
+          { pose = 'ash',    step = 1 },
+          { pose = 'ash',    step = 2 },
+          { pose = 'reach' },
+          { pose = 'idle' },
+          { pose = 'shades_pre' },
+          { pose = 'shades_up' },
+          { pose = 'shades_pre' },
+          { pose = 'idle' },
+          { pose = 'reach' },
+          { pose = 'drag' },
+          { pose = 'exhale', step = 1 },
+          { pose = 'exhale', step = 2 },
+          { pose = 'exhale', step = 4 },
+          { pose = 'reach' },
+          { pose = 'idle' },
+        }
+        return {
+          interval_ms = intervals,
+          initial_delay_ms = intervals[1],
+          states = states,
+        }
+      end)(),
+      -- Onizuka's subtle ember pulse & sparse rising wisps (~1.3s)
       smoke = {
-        interval_ms = 1250,
+        interval_ms = { 1300, 1200, 1200, 950, 1100, 1300 },
         initial_delay_ms = 750,
         states = {
-          { ember = '*', e_hl = 'BaDashArt4', drift = 0,  s1 = '~', s2 = '(', s3 = ')', s4 = '(', s5 = ')', s6 = '.' },
-          { ember = '+', e_hl = 'BaDashArt3', drift = 1,  s1 = '~', s2 = ')', s3 = '(', s4 = ')', s5 = '(', s6 = '~' },
-          { ember = '*', e_hl = 'BaDashArt4', drift = 0,  s1 = '(', s2 = ')', s3 = '(', s4 = ')', s5 = '.', s6 = ' ' },
-          { ember = 'o', e_hl = 'BaDashTangerine', drift = -1, s1 = ')', s2 = '(', s3 = ')', s4 = '(', s5 = '~', s6 = '.' },
+          { ember = '*', e_hl = 'BaDashArt4',      drift = 0,  s1 = '~', s2 = '(', s3 = ')', s4 = '(', s5 = ')', s6 = '.' },
+          { ember = '+', e_hl = 'BaDashArt3',      drift = -1, s1 = '~', s2 = ')', s3 = '(', s4 = ')', s5 = '(', s6 = '~' },
+          { ember = '*', e_hl = 'BaDashArt4',      drift = 0,  s1 = '(', s2 = ')', s3 = '(', s4 = ')', s5 = '.', s6 = ' ' },
+          { ember = '#', e_hl = 'BaDashArt4',      drift = -1, s1 = '~', s2 = '(', s3 = ')', s4 = '(', s5 = '~', s6 = '.' },
+          { ember = '*', e_hl = 'BaDashTangerine', drift = -1, s1 = ')', s2 = '(', s3 = ')', s4 = '(', s5 = '~', s6 = '.' },
+          { ember = 'o', e_hl = 'BaDashTangerine', drift = 0,  s1 = '~', s2 = ')', s3 = '(', s4 = ')', s5 = '.', s6 = ' ' },
         },
       },
-      -- Cool shades sparkle glint, fluttering curtains & idling ZII rumble
+      -- Rare shades glint, summer breeze sway, classroom curtains & occasional ZII throttle blip (~28s cycle)
       campus = {
-        interval_ms = { 2500, 650, 2300, 750 },
-        initial_delay_ms = 1400,
+        interval_ms = { 8500, 550, 9200, 380, 460, 580, 7800 },
+        initial_delay_ms = 2400,
         states = {
-          { shades = '###|###', glint = false, puff = '~~', rumble = 'vrm..', phase = 0 },
-          { shades = '#*+|###', glint = true,  puff = ' ~', rumble = 'VRM!!', phase = 1 },
-          { shades = '###|###', glint = false, puff = '.~', rumble = 'vrm..', phase = 0 },
-          { shades = '###|###', glint = false, puff = '  ', rumble = '     ', phase = 1 },
+          { glint = false, puff = '  ', rumble = '     ', blip = false, phase = 0 },
+          { glint = true,  puff = '~ ', rumble = 'vrm..', blip = false, phase = 1 },
+          { glint = false, puff = '  ', rumble = '     ', blip = false, phase = 0 },
+          { glint = false, puff = '~ ', rumble = 'VRM!!', blip = true,  phase = 1 },
+          { glint = false, puff = 'o~', rumble = 'BRAAP', blip = true,  phase = 1 },
+          { glint = false, puff = ' ~', rumble = 'vrm..', blip = false, phase = 0 },
+          { glint = false, puff = '  ', rumble = '     ', blip = false, phase = 1 },
         },
       },
       -- Continuous free-drifting summer sky clouds (gliding smoothly across the entire width!)
@@ -300,8 +366,9 @@ return {
     render = function(canvas, s, ctx)
       local W, H = ctx.width, ctx.height
       local mask = ctx.mask
+      local oz = s.onizuka or { pose = 'idle' }
       local sm = s.smoke or { ember = '*', e_hl = 'BaDashArt4', drift = 0, s1 = '~', s2 = '(', s3 = ')', s4 = '(', s5 = ')', s6 = '.' }
-      local cp = s.campus or { shades = '###|###', glint = false, puff = '~~', rumble = 'vrm..', phase = 0 }
+      local cp = s.campus or { glint = false, puff = '  ', rumble = '     ', blip = false, phase = 0 }
       local cl = s.clouds or { shift = 0 }
       local bb = s.baseball or { step = 0 }
 
@@ -703,16 +770,16 @@ return {
       if has_pitcher then
         put_y(px, kid_y + 2, '===', 'BaDashSand') -- pitching rubber on far courtyard
         if bstep == 1 then
-          put_y(px,     kid_y,     '\\o', 'BaDashCream')
+          put_y(px,     kid_y,     '\\o', 'BaDashSkin')
           put_y(px,     kid_y,     '\\', 'BaDashCloud')
           put_y(px + 1, kid_y + 1, '/\\', 'BaDashCloud')
         elseif bstep == 2 then
-          put_y(px + 1, kid_y,     'o/', 'BaDashCream')
+          put_y(px + 1, kid_y,     'o/', 'BaDashSkin')
           put_y(px + 2, kid_y,     '/', 'BaDashCloud')
           put_y(px + 3, kid_y,     '*', 'BaDashArt3')
           put_y(px + 1, kid_y + 1, '/\\', 'BaDashCloud')
         else
-          put_y(px + 1, kid_y,     'o', 'BaDashCream')
+          put_y(px + 1, kid_y,     'o', 'BaDashSkin')
           put_y(px + 1, kid_y + 1, '/|', 'BaDashCloud')
         end
       end
@@ -848,35 +915,38 @@ return {
       --    (3/4 view facing left — 43 cols x 27 rows, anchored to `bz_x`, `bz_y = H - 27`!)
       -- =========================================================================
 
-      -- Crisp silhouette occlusion mask (clean halo around Onizuka & ZII in front of the school!)
+      -- Crisp silhouette occlusion mask (clean halo around Onizuka & low-slung ZII in front of the school!)
+      local pose = oz.pose or 'idle'
+      local head_dy = (pose == 'exhale') and -1 or 0
       local hero_clear = {
-        [1]  = { 22, 14 },
-        [2]  = { 21, 15 },
-        [3]  = { 21, 16 },
-        [4]  = { 20, 17 },
-        [5]  = { 19, 18 },
+        [3]  = { 24, 12 },
+        [4]  = { 22, 15 },
+        [5]  = { 22, 16 },
         [6]  = { 21, 16 },
-        [7]  = { 15, 25 },
-        [8]  = { 9,  32 },
-        [9]  = { 9,  32 },
-        [10] = { 7,  34 },
-        [11] = { 5,  36 },
-        [12] = { 4,  37 },
-        [13] = { 4,  37 },
-        [14] = { 4,  37 },
-        [15] = { 5,  36 },
-        [16] = { 6,  35 },
-        [17] = { 5,  38 },
-        [18] = { 3,  40 },
-        [19] = { 1,  42 },
-        [20] = { 0,  43 },
-        [21] = { 0,  43 },
-        [22] = { 0,  43 },
-        [23] = { 1,  42 },
-        [24] = { 2,  41 },
-        [25] = { 4,  39 },
-        [26] = { 4,  39 },
+        [7]  = { 23, 14 },
+        [8]  = { 23, 14 },
+        [9]  = { 20, 18 },
+        [10] = { 8,  30 },
+        [11] = { 9,  30 },
+        [12] = { 10, 30 },
+        [13] = { 10, 29 },
+        [14] = { 7,  31 },
+        [15] = { 6,  32 },
+        [16] = { 7,  34 },
+        [17] = { 10, 32 },
+        [18] = { 5,  37 },
+        [19] = { 3,  40 },
+        [20] = { 2,  41 },
+        [21] = { 1,  42 },
+        [22] = { 1,  42 },
+        [23] = { 2,  41 },
+        [24] = { 3,  39 },
+        [25] = { 5,  37 },
+        [26] = { 4,  38 },
       }
+      if head_dy == -1 then
+        hero_clear[2] = { 24, 11 }
+      end
       for dy, span in pairs(hero_clear) do
         local py = bz_y + dy
         if py >= 1 and py <= H then
@@ -884,195 +954,305 @@ return {
         end
       end
 
-      -- 6a. Tall curling pure-white cigarette smoke rising up into the blue summer sky!
-      local sx0 = bz_x + 20
-      local smoke_pts = {
-        { dy = -4, dx = sm.drift + 1, ch = sm.s6, hl = 'BaDashCloudShade' },
-        { dy = -3, dx = sm.drift,     ch = sm.s5, hl = 'BaDashCloudShade' },
-        { dy = -2, dx = sm.drift + 1, ch = sm.s4, hl = 'BaDashCloud' },
-        { dy = -1, dx = sm.drift,     ch = sm.s3, hl = 'BaDashCloud' },
-        { dy = 0,  dx = 1,            ch = sm.s2, hl = 'BaDashCloud' },
-        { dy = 1,  dx = 0,            ch = sm.s1, hl = 'BaDashCloud' },
-        { dy = 2,  dx = 1,            ch = sm.s2, hl = 'BaDashCloud' },
-        { dy = 3,  dx = 0,            ch = sm.s1, hl = 'BaDashCloud' },
-        { dy = 4,  dx = 0,            ch = '~',   hl = 'BaDashCloud' },
-      }
-      for _, sp in ipairs(smoke_pts) do
-        local sy = bz_y + sp.dy
-        local sx = sx0 + sp.dx
+      -- 6a. Cigarette smoke: sparse 3-wisp drift at idle, OR rising upward exhale plume when head tilts up!
+      local function put_smoke(dx, dy, ch, hl)
+        local sy = bz_y + dy
+        local sx = bz_x + dx
         if sy >= 2 and sx >= right_start and sx <= W then
-          canvas:put(sx, sy, sp.ch, sp.hl, true)
+          canvas:put(sx, sy, ch, hl, true)
         end
       end
 
-      -- 6b. EIKICHI ONIZUKA: Spiky blonde hair, cool shades, lit cigarette, crooked grin!
-      canvas:put(bz_x + 24, bz_y + 2, ".-''''-.", 'BaDashArt3', true)
-      canvas:put(bz_x + 23, bz_y + 3, '/\\/\\/\\/\\/\\', 'BaDashArt3', true)
-      canvas:put(bz_x + 23, bz_y + 4, '| /=====\\ |', 'BaDashArt3', true)
-      canvas:put(bz_x + 25, bz_y + 4, '/=====\\', 'BaDashCream', true)
-
-      -- Lit cigarette + glowing ember + dark cool wraparound shades!
-      canvas:put(bz_x + 20, bz_y + 5, sm.ember, sm.e_hl, true)
-      canvas:put(bz_x + 21, bz_y + 5, '--=', 'BaDashCloud', true)
-      canvas:put(bz_x + 24, bz_y + 5, '[' .. cp.shades .. ']', 'BaDashInk', true)
-      if cp.glint then
-        canvas:put(bz_x + 26, bz_y + 5, '*+', 'BaDashCloud', true)
+      if pose == 'exhale' then
+        local ex = oz.step or 1
+        if ex == 1 then
+          put_smoke(23, 4, '~', 'BaDashCloud')
+          put_smoke(22, 3, '(', 'BaDashCloud')
+        elseif ex == 2 then
+          put_smoke(23, 4, '~', 'BaDashCloud')
+          put_smoke(22, 3, '(', 'BaDashCloud')
+          put_smoke(21, 2, ')', 'BaDashCloud')
+          put_smoke(20, 1, '.', 'BaDashCloudShade')
+        elseif ex == 3 then
+          put_smoke(23, 4, '(', 'BaDashCloud')
+          put_smoke(22, 3, ')', 'BaDashCloud')
+          put_smoke(20, 2, '(', 'BaDashCloud')
+          put_smoke(19, 1, '~', 'BaDashCloudShade')
+          put_smoke(18, 0, '.', 'BaDashCloudShade')
+        else
+          put_smoke(21, 3, '.', 'BaDashCloud')
+          put_smoke(20, 2, '~', 'BaDashCloudShade')
+          put_smoke(19, 1, '\'', 'BaDashCloudShade')
+          put_smoke(18, 0, '.', 'BaDashCloudShade')
+        end
+        -- Tiny faint ember wisp rising from the cigarette held in his hand at chest (`dx = 27, dy = 10`)
+        put_smoke(26, 9, '.', 'BaDashCloudShade')
+      elseif pose == 'ash' then
+        put_smoke(26, 9, '~', 'BaDashCloud')
+        put_smoke(25, 7, '.', 'BaDashCloudShade')
+      else
+        local sx0 = (pose == 'drag') and 22 or 24
+        put_smoke(sx0 + sm.drift - 3, 0, '\'', 'BaDashCloudShade')
+        put_smoke(sx0 + sm.drift - 2, 2, '.',  'BaDashCloud')
+        put_smoke(sx0 - 1,            4, '~',  'BaDashCloud')
       end
-      canvas:put(bz_x + 24, bz_y + 6, '\\  `---\' /', 'BaDashCream', true)
-      canvas:put(bz_x + 27, bz_y + 6, '`---\'', 'BaDashCloud', true)
 
-      -- 6c. CRISP PURE-WHITE GTO SUIT JACKET, BLACK INNER SHIRT & BLAZING CRIMSON TIE!
-      canvas:put(bz_x + 17, bz_y + 7, '.------\\==|!|=/---.', 'BaDashCloud', true)
-      canvas:put(bz_x + 25, bz_y + 7, '==|', 'BaDashInk', true)
-      canvas:put(bz_x + 28, bz_y + 7, '!', 'BaDashArt4', true)
-      canvas:put(bz_x + 29, bz_y + 7, '|=', 'BaDashInk', true)
+      -- 6b. EIKICHI ONIZUKA (Option B: compact swept side-part bangs, equal 2-col pure-fg amber shades,
+      --     animated smoking/head-tilt, hand-held cigarette, ash flick & shades push-up):
+      local hy = bz_y + head_dy
+      canvas:put(bz_x + 26, hy + 3, '.-----.', 'BaDashArt3', true)
+      canvas:put(bz_x + 25, hy + 4, '/vvv/vvv\\', 'BaDashArt3', true)
 
-      canvas:put(bz_x + 10, bz_y + 8, '(_)', 'BaDashInk', true)
-      canvas:put(bz_x + 11, bz_y + 8, '_', 'BaDashChrome', true)
-      canvas:put(bz_x + 14, bz_y + 8, '.-\'  .---. | |!| |    \\', 'BaDashCloud', true)
-      canvas:put(bz_x + 26, bz_y + 8, ' |!| ', 'BaDashInk', true)
-      canvas:put(bz_x + 28, bz_y + 8, '!', 'BaDashArt4', true)
+      -- Equal-sized 2-col pure-foreground amber-gold lenses (`##  ##`, ZERO bg patch!) + sideburn & ear
+      local show_glint = cp.glint or (pose == 'shades_up')
+      canvas:put(bz_x + 24, hy + 5, '|', 'BaDashSkin', true)
+      canvas:put(bz_x + 26, hy + 5, '##', 'BaDashShades', true)
+      canvas:put(bz_x + 30, hy + 5, '##', 'BaDashShades', true)
+      if show_glint then
+        canvas:put(bz_x + 26, hy + 5, '/', 'BaDashCloud', true)
+        canvas:put(bz_x + 30, hy + 5, '/+', 'BaDashCloud', true)
+      end
+      if pose == 'shades_up' then
+        -- Right hand nudging the temple of his amber shades!
+        canvas:put(bz_x + 33, hy + 5, '(o)', 'BaDashSkin', true)
+      else
+        canvas:put(bz_x + 33, hy + 5, '|)', 'BaDashSkin', true)
+        canvas:put(bz_x + 33, hy + 5, '|', 'BaDashArt3', true)
+      end
 
-      canvas:put(bz_x + 11, bz_y + 9, '|', 'BaDashChrome', true)
-      canvas:put(bz_x + 12, bz_y + 9, '.\'   .\'     \\| |!| |\\    |', 'BaDashCloud', true)
-      canvas:put(bz_x + 26, bz_y + 9, '| |!| |', 'BaDashInk', true)
-      canvas:put(bz_x + 28, bz_y + 9, '!', 'BaDashArt4', true)
+      -- Mouth row (`hy + 6`): varies cleanly by animation pose!
+      if pose == 'drag' then
+        -- Hand `(o)` pinching cigarette at lips as ember flares bright `#`
+        canvas:put(bz_x + 22, hy + 6, '#', 'BaDashArt4', true)
+        canvas:put(bz_x + 23, hy + 6, '--', 'BaDashCloud', true)
+        canvas:put(bz_x + 25, hy + 6, '(o)', 'BaDashSkin', true)
+        canvas:put(bz_x + 28, hy + 6, '--\'', 'BaDashCloud', true)
+        canvas:put(bz_x + 33, hy + 6, '/', 'BaDashSkin', true)
+      elseif pose == 'exhale' then
+        -- Head tilted up blowing smoke `o` into the sky (cigarette held in right hand at chest!)
+        canvas:put(bz_x + 24, hy + 6, '\\', 'BaDashSkin', true)
+        canvas:put(bz_x + 27, hy + 6, 'o', 'BaDashCloud', true)
+        canvas:put(bz_x + 33, hy + 6, '/', 'BaDashSkin', true)
+      elseif pose == 'ash' then
+        -- Relaxed smirk while right hand flicks ash at chest
+        canvas:put(bz_x + 24, hy + 6, '\\', 'BaDashSkin', true)
+        canvas:put(bz_x + 27, hy + 6, '`--\'', 'BaDashCloud', true)
+        canvas:put(bz_x + 33, hy + 6, '/', 'BaDashSkin', true)
+      else
+        -- Default idle / reach / shades: short horizontal cigarette `*--` straight into smirk `` `--' ``
+        canvas:put(bz_x + 24, hy + 6, sm.ember, sm.e_hl, true)
+        canvas:put(bz_x + 25, hy + 6, '--', 'BaDashCloud', true)
+        canvas:put(bz_x + 27, hy + 6, '`--\'', 'BaDashCloud', true)
+        canvas:put(bz_x + 33, hy + 6, '/', 'BaDashSkin', true)
+      end
 
-      canvas:put(bz_x + 9,  bz_y + 10, '_/o\\', 'BaDashCream', true)
-      canvas:put(bz_x + 13, bz_y + 10, '  .\'', 'BaDashCloud', true)
-      canvas:put(bz_x + 20, bz_y + 10, '(_)', 'BaDashInk', true)
-      canvas:put(bz_x + 21, bz_y + 10, '_', 'BaDashChrome', true)
-      canvas:put(bz_x + 26, bz_y + 10, '| |!| | \\   |', 'BaDashCloud', true)
-      canvas:put(bz_x + 27, bz_y + 10, ' |!| ', 'BaDashInk', true)
-      canvas:put(bz_x + 28, bz_y + 10, '!', 'BaDashArt4', true)
+      -- Clean unbroken chin (`'.___.'`) + lifted neck bridge when head tilts up
+      canvas:put(bz_x + 26, hy + 7, '\'.___.\'', 'BaDashSkin', true)
+      if head_dy == -1 then
+        canvas:put(bz_x + 28, bz_y + 7, '| |', 'BaDashSkin', true)
+      end
 
-      -- 6d. LEGENDARY HEAVY KAWASAKI ZII (Z750RS): BIG HEADLIGHT, RAKED FORKS,
-      --     FIREBALL TEARDROP TANK, MASSIVE INLINE-4 ENGINE, FAT TIRES & DUAL MEGAPHONES!
-      -- Amber blinker + twin black gauges + wide handlebar + white jacket (`dy = 11`)
-      canvas:put(bz_x + 7,  bz_y + 11, 'o', 'BaDashTangerine', true)
-      canvas:put(bz_x + 8,  bz_y + 11, '.[===].', 'BaDashInk', true)
-      canvas:put(bz_x + 10, bz_y + 11, '===', 'BaDashChrome', true)
-      canvas:put(bz_x + 15, bz_y + 11, '\\=====/', 'BaDashChrome', true)
-      canvas:put(bz_x + 25, bz_y + 11, '/| |!| |  |  |', 'BaDashCloud', true)
-      canvas:put(bz_x + 27, bz_y + 11, ' |!| ', 'BaDashInk', true)
-      canvas:put(bz_x + 28, bz_y + 11, '!', 'BaDashArt4', true)
+      -- 6c. CRISP PURE-WHITE GTO SUIT JACKET, BLACK SHIRT, CRIMSON TIE & ANIMATED RIGHT ARM!
+      -- Full intact collar & neck (`dy = 8`)
+      canvas:put(bz_x + 25, bz_y + 8, '.--| |--.', 'BaDashCloud', true)
+      canvas:put(bz_x + 28, bz_y + 8, '| |', 'BaDashSkin', true)
 
-      -- BIG ROUND CHROME HEADLIGHT TOP + triple-tree + red tie tip + jacket (`dy = 12`)
-      canvas:put(bz_x + 6,  bz_y + 12, '/  .---.  \\', 'BaDashChrome', true)
-      canvas:put(bz_x + 17, bz_y + 12, '==/', 'BaDashInk', true)
-      canvas:put(bz_x + 22, bz_y + 12, '.\'', 'BaDashTangerine', true)
-      canvas:put(bz_x + 25, bz_y + 12, '| |V| |  | /', 'BaDashCloud', true)
-      canvas:put(bz_x + 26, bz_y + 12, ' |V| ', 'BaDashInk', true)
-      canvas:put(bz_x + 28, bz_y + 12, 'V', 'BaDashArt4', true)
+      -- Right forearm raising up to temple during shades push-up (`dy = 6..8`)
+      if pose == 'shades_up' then
+        canvas:put(bz_x + 35, bz_y + 6, '/', 'BaDashCloud', true)
+        canvas:put(bz_x + 35, bz_y + 7, '|', 'BaDashCloud', true)
+        canvas:put(bz_x + 35, bz_y + 8, '|', 'BaDashCloud', true)
+      elseif pose == 'shades_pre' then
+        canvas:put(bz_x + 34, bz_y + 8, '(o)', 'BaDashSkin', true)
+      end
 
-      -- Glowing headlight lens + raked chrome forks + FIREBALL TANK CROWN (`dy = 13`)
-      canvas:put(bz_x + 6,  bz_y + 13, '| (( O )) |', 'BaDashChrome', true)
-      canvas:put(bz_x + 9,  bz_y + 13, '( O )', 'BaDashCloud', true)
-      canvas:put(bz_x + 18, bz_y + 13, '//', 'BaDashChrome', true)
-      canvas:put(bz_x + 21, bz_y + 13, '/######\\', 'BaDashArt4', true)
-      canvas:put(bz_x + 22, bz_y + 13, '######', 'BaDashTangerine', true)
-      canvas:put(bz_x + 29, bz_y + 13, '__| / /', 'BaDashCloud', true)
-      canvas:put(bz_x + 29, bz_y + 13, '__', 'BaDashInk', true)
+      -- Broad 90s shoulders, peaked white lapels, black shirt collar & crimson tie knot (`dy = 9`)
+      local right_active = (pose ~= 'idle')
+      local r_sh = right_active and '\\  ' or '\'-.'
+      canvas:put(bz_x + 22, bz_y + 9, '.-\'  /\\!/\\  ' .. r_sh, 'BaDashCloud', true)
+      canvas:put(bz_x + 28, bz_y + 9, '\\!/', 'BaDashInk', true)
+      canvas:put(bz_x + 29, bz_y + 9, '!', 'BaDashArt4', true)
 
-      -- Headlight rim + raked forks + MASSIVE FIREBALL CRIMSON/ORANGE TEARDROP TANK (`dy = 14`)
-      canvas:put(bz_x + 6,  bz_y + 14, '\\  \'---\'  |', 'BaDashChrome', true)
-      canvas:put(bz_x + 17, bz_y + 14, '//', 'BaDashChrome', true)
-      canvas:put(bz_x + 20, bz_y + 14, '|############\\', 'BaDashArt4', true)
-      canvas:put(bz_x + 22, bz_y + 14, '##########', 'BaDashTangerine', true)
-      canvas:put(bz_x + 34, bz_y + 14, '/ /', 'BaDashCloud', true)
+      -- Short angled mirror + left sleeve + tie + animated right arm (`dy = 10..14`)
+      canvas:put(bz_x + 9,  bz_y + 10, '(_)', 'BaDashInk', true)
+      canvas:put(bz_x + 10, bz_y + 10, '_', 'BaDashChrome', true)
 
-      -- Heavy fork brace + BLAZING [Z2] TANK STRIPE + Onizuka's white thigh (`dy = 15`)
-      canvas:put(bz_x + 7,  bz_y + 15, "'-=====-'//", 'BaDashChrome', true)
-      canvas:put(bz_x + 20, bz_y + 15, '|===[Z2]=====|', 'BaDashArt4', true)
-      canvas:put(bz_x + 21, bz_y + 15, '===[Z2]=====', 'BaDashTangerine', true)
-      canvas:put(bz_x + 24, bz_y + 15, '[Z2]', 'BaDashArt3', true)
-      canvas:put(bz_x + 34, bz_y + 15, '/ ', 'BaDashCloud', true)
+      if pose == 'exhale' or pose == 'ash' then
+        -- Right hand casually holding lit cigarette `*-(o)` at chest while exhaling / flicking ash!
+        canvas:put(bz_x + 19, bz_y + 10, '.-\'   .\'        \\  \\', 'BaDashCloud', true)
+        canvas:put(bz_x + 27, bz_y + 10, (pose == 'ash') and '+' or sm.ember, sm.e_hl, true)
+        canvas:put(bz_x + 28, bz_y + 10, '-', 'BaDashCloud', true)
+        canvas:put(bz_x + 29, bz_y + 10, '(o)', 'BaDashSkin', true)
+      elseif pose == 'shades_up' or pose == 'shades_pre' then
+        canvas:put(bz_x + 19, bz_y + 10, '.-\'   .\' |!|   |  /', 'BaDashCloud', true)
+        canvas:put(bz_x + 28, bz_y + 10, '|!|', 'BaDashInk', true)
+        canvas:put(bz_x + 29, bz_y + 10, '!', 'BaDashArt4', true)
+      elseif pose == 'drag' then
+        canvas:put(bz_x + 19, bz_y + 10, '.-\'   .\' |!|  /  \\', 'BaDashCloud', true)
+        canvas:put(bz_x + 28, bz_y + 10, '|!|', 'BaDashInk', true)
+        canvas:put(bz_x + 29, bz_y + 10, '!', 'BaDashArt4', true)
+      else
+        canvas:put(bz_x + 19, bz_y + 10, '.-\'   .\' |!|  \\   \\', 'BaDashCloud', true)
+        canvas:put(bz_x + 28, bz_y + 10, '|!|', 'BaDashInk', true)
+        canvas:put(bz_x + 29, bz_y + 10, '!', 'BaDashArt4', true)
+      end
 
-      -- Raked double-tube chrome forks + Fireball tank belly + white trouser (`dy = 16`)
-      canvas:put(bz_x + 9,  bz_y + 16, '//  //\'/', 'BaDashChrome', true)
-      canvas:put(bz_x + 20, bz_y + 16, '\\===#######==/', 'BaDashArt4', true)
-      canvas:put(bz_x + 21, bz_y + 16, '===', 'BaDashTangerine', true)
-      canvas:put(bz_x + 30, bz_y + 16, '==', 'BaDashTangerine', true)
-      canvas:put(bz_x + 34, bz_y + 16, '| |', 'BaDashCloud', true)
+      -- Slanted mirror stem + left forearm + tie + right arm (`dy = 11`)
+      canvas:put(bz_x + 10, bz_y + 11, '\\', 'BaDashChrome', true)
+      if pose == 'reach' then
+        canvas:put(bz_x + 17, bz_y + 11, '.\'   .-\'   |!| (o)  \\', 'BaDashCloud', true)
+        canvas:put(bz_x + 32, bz_y + 11, '(o)', 'BaDashSkin', true)
+      elseif pose == 'exhale' or pose == 'ash' or pose == 'drag' then
+        canvas:put(bz_x + 17, bz_y + 11, '.\'   .-\'   |!|   \\  \\', 'BaDashCloud', true)
+      elseif pose == 'shades_up' or pose == 'shades_pre' then
+        canvas:put(bz_x + 17, bz_y + 11, '.\'   .-\'   |!|   | /', 'BaDashCloud', true)
+      else
+        canvas:put(bz_x + 17, bz_y + 11, '.\'   .-\'   |!|   \\   \\', 'BaDashCloud', true)
+      end
+      canvas:put(bz_x + 28, bz_y + 11, '|!|', 'BaDashInk', true)
+      canvas:put(bz_x + 29, bz_y + 11, '!', 'BaDashArt4', true)
 
-      -- Angled forks + MASSIVE INLINE-4 DOHC FINNED CYLINDER HEAD + ZII DUCKTAIL (`dy = 17`)
-      canvas:put(bz_x + 8,  bz_y + 17, '//  // /', 'BaDashChrome', true)
-      canvas:put(bz_x + 19, bz_y + 17, '/|#|#|#|#|#|#|', 'BaDashInk', true)
-      canvas:put(bz_x + 20, bz_y + 17, '|#|#|#|#|#|#|', 'BaDashChrome', true)
-      canvas:put(bz_x + 33, bz_y + 17, '| |', 'BaDashCloud', true)
-      canvas:put(bz_x + 36, bz_y + 17, '_.==.', 'BaDashArt4', true)
+      -- Mirror stem + left hand gripping handlebar + tie + right elbow (`dy = 12`)
+      canvas:put(bz_x + 11, bz_y + 12, '\\', 'BaDashChrome', true)
+      canvas:put(bz_x + 14, bz_y + 12, '(o)', 'BaDashSkin', true)
+      canvas:put(bz_x + 17, bz_y + 12, '--\'\'', 'BaDashCloud', true)
+      if right_active then
+        canvas:put(bz_x + 28, bz_y + 12, '|!|   \\  /', 'BaDashCloud', true)
+      else
+        canvas:put(bz_x + 28, bz_y + 12, '|!|    \\   )', 'BaDashCloud', true)
+      end
+      canvas:put(bz_x + 28, bz_y + 12, '|!|', 'BaDashInk', true)
+      canvas:put(bz_x + 29, bz_y + 12, '!', 'BaDashArt4', true)
 
-      -- Heavy chrome front fender + 4 CHROME EXHAUST HEADERS + FINNED ENGINE + RED DUCKTAIL (`dy = 18`)
-      canvas:put(bz_x + 5,  bz_y + 18, '.-\'========\'', 'BaDashChrome', true)
-      canvas:put(bz_x + 18, bz_y + 18, '/||||[=======]|', 'BaDashChrome', true)
-      canvas:put(bz_x + 24, bz_y + 18, '=======', 'BaDashInk', true)
-      canvas:put(bz_x + 33, bz_y + 18, '| |', 'BaDashCloud', true)
-      canvas:put(bz_x + 35, bz_y + 18, '/#####\\', 'BaDashArt4', true)
-      canvas:put(bz_x + 36, bz_y + 18, '#####', 'BaDashTangerine', true)
+      -- Casual flicked ash speck drifting down beside the ZII tank!
+      if pose == 'ash' then
+        local ash_dy = (oz.step == 1) and 12 or 14
+        canvas:put(bz_x + 25, bz_y + ash_dy, '.', 'BaDashCloudShade', true)
+      end
 
-      -- FAT SUPERBIKE FRONT TIRE TOP + 4-INTO-2 HEADERS + HEAVY ENGINE BLOCK + TAIL (`dy = 19`)
-      canvas:put(bz_x + 3,  bz_y + 19, '.\' .--####--.\\', 'BaDashInk', true)
-      canvas:put(bz_x + 19, bz_y + 19, '||||[#######]|', 'BaDashChrome', true)
-      canvas:put(bz_x + 24, bz_y + 19, '#######', 'BaDashInk', true)
-      canvas:put(bz_x + 33, bz_y + 19, '| |', 'BaDashCloud', true)
-      canvas:put(bz_x + 35, bz_y + 19, '/==##==', 'BaDashInk', true)
-      canvas:put(bz_x + 38, bz_y + 19, '##', 'BaDashArt4', true)
+      -- 6d. LOW-SLUNG NAKED KAWASAKI ZII (Z750RS): 3/4 BULLET HEADLIGHT, LOW GAUGE POD,
+      --     FIREBALL TEARDROP TANK, BLACK LEATHER SADDLE, INLINE-4 ENGINE, TRUE-SCALE TIRES & MEGAPHONES!
+      -- Swept handlebar + low tucked analog gauge pod `/==\` + jacket waist (`dy = 13`)
+      canvas:put(bz_x + 12, bz_y + 13, '\\=/==\\===/', 'BaDashChrome', true)
+      canvas:put(bz_x + 14, bz_y + 13, '/==\\', 'BaDashInk', true)
+      canvas:put(bz_x + 15, bz_y + 13, '==', 'BaDashChrome', true)
+      canvas:put(bz_x + 27, bz_y + 13, right_active and '/|!|   | /' or '/|!|    |  /', 'BaDashCloud', true)
+      canvas:put(bz_x + 28, bz_y + 13, '|!|', 'BaDashInk', true)
+      canvas:put(bz_x + 29, bz_y + 13, '!', 'BaDashArt4', true)
 
-      -- CHUNKY FRONT RUBBER + DENSE SPOKES + ENGINE FINS + FAT REAR TIRE TOP (`dy = 20`)
-      canvas:put(bz_x + 2,  bz_y + 20, '/ /###\\\\||//###\\', 'BaDashInk', true)
-      canvas:put(bz_x + 8,  bz_y + 20, '\\\\||//', 'BaDashChrome', true)
-      canvas:put(bz_x + 19, bz_y + 20, '||||[=======]|', 'BaDashChrome', true)
-      canvas:put(bz_x + 24, bz_y + 20, '=======', 'BaDashInk', true)
-      canvas:put(bz_x + 33, bz_y + 20, '| |', 'BaDashCloud', true)
-      canvas:put(bz_x + 35, bz_y + 20, '/###-##\\', 'BaDashInk', true)
+      -- 3/4 BULLET HEADLIGHT TOP + triple-tree + crimson tie tip + summer breeze hem (`dy = 14`)
+      local hem = (cp.phase % 2 == 0) and '/  /' or '/ ~/'
+      local tie_tip = (cp.phase % 2 == 1 and not right_active) and '/' or 'V'
+      canvas:put(bz_x + 8,  bz_y + 14, '.-\'=====---=/', 'BaDashChrome', true)
+      canvas:put(bz_x + 16, bz_y + 14, '---=/', 'BaDashInk', true)
+      canvas:put(bz_x + 26, bz_y + 14, '| |' .. tie_tip .. '|   ' .. hem, 'BaDashCloud', true)
+      canvas:put(bz_x + 28, bz_y + 14, '|' .. tie_tip .. '|', 'BaDashInk', true)
+      canvas:put(bz_x + 29, bz_y + 14, tie_tip, 'BaDashArt4', true)
 
-      -- FAT FRONT WHEEL CHROME HUB ((O)) + POLISHED CRANKCASE COVER + CHUNKY REAR WHEEL (`dy = 21`)
-      canvas:put(bz_x + 1,  bz_y + 21, '| |##===((O))===#|', 'BaDashInk', true)
+      -- 3/4 GLOWING BULLET HEADLIGHT LENS `((` (flashes bright on ZII throttle blip!) + FIREBALL TANK CROWN (`dy = 15`)
+      local lens = cp.blip and '*(' or '(('
+      canvas:put(bz_x + 7,  bz_y + 15, lens .. '  |====| //', 'BaDashChrome', true)
+      canvas:put(bz_x + 7,  bz_y + 15, lens, cp.blip and 'BaDashArt3' or 'BaDashCloud', true)
+      canvas:put(bz_x + 12, bz_y + 15, '====', 'BaDashInk', true)
+      canvas:put(bz_x + 21, bz_y + 15, '/#######\\', 'BaDashArt4', true)
+      canvas:put(bz_x + 22, bz_y + 15, '#######', 'BaDashTangerine', true)
+      canvas:put(bz_x + 30, bz_y + 15, '___| /', 'BaDashCloud', true)
+      canvas:put(bz_x + 30, bz_y + 15, '___', 'BaDashInk', true)
+
+      -- Headlight lower rim + tucked amber blinker `o` + BLAZING [Z2] TANK + BLACK LEATHER SADDLE (`dy = 16`)
+      canvas:put(bz_x + 8,  bz_y + 16, '\'-o=====--//', 'BaDashChrome', true)
+      canvas:put(bz_x + 10, bz_y + 16, 'o', 'BaDashTangerine', true)
+      canvas:put(bz_x + 16, bz_y + 16, '--', 'BaDashInk', true)
+      canvas:put(bz_x + 20, bz_y + 16, '|===[Z2]==|', 'BaDashArt4', true)
+      canvas:put(bz_x + 21, bz_y + 16, '===[Z2]==', 'BaDashTangerine', true)
+      canvas:put(bz_x + 24, bz_y + 16, '[Z2]', 'BaDashArt3', true)
+      canvas:put(bz_x + 34, bz_y + 16, '/===.', 'BaDashInk', true)
+
+      -- Raked double-tube chrome forks + Fireball tank belly + seated thigh + RED DUCKTAIL TOP (`dy = 17`)
+      canvas:put(bz_x + 11, bz_y + 17, '//  //\'/', 'BaDashChrome', true)
+      canvas:put(bz_x + 20, bz_y + 17, '\\====###==/', 'BaDashArt4', true)
+      canvas:put(bz_x + 21, bz_y + 17, '====', 'BaDashTangerine', true)
+      canvas:put(bz_x + 28, bz_y + 17, '==', 'BaDashTangerine', true)
+      canvas:put(bz_x + 30, bz_y + 17, '/  /', 'BaDashCloud', true)
+      canvas:put(bz_x + 35, bz_y + 17, '/###\\', 'BaDashArt4', true)
+      canvas:put(bz_x + 36, bz_y + 17, '###', 'BaDashTangerine', true)
+
+      -- Chrome front fender + INLINE-4 FINNED HEAD + bent knee + RED DUCKTAIL (`dy = 18`)
+      canvas:put(bz_x + 6,  bz_y + 18, '.-\'========\'', 'BaDashChrome', true)
+      canvas:put(bz_x + 19, bz_y + 18, '/|#|#|#|#|', 'BaDashInk', true)
+      canvas:put(bz_x + 20, bz_y + 18, '|#|#|#|#|', 'BaDashChrome', true)
+      canvas:put(bz_x + 29, bz_y + 18, '/  /', 'BaDashCloud', true)
+      canvas:put(bz_x + 34, bz_y + 18, '/#####\\', 'BaDashArt4', true)
+      canvas:put(bz_x + 35, bz_y + 18, '#####', 'BaDashTangerine', true)
+
+      -- TRUE-CIRCLE 15x7 FRONT TIRE TOP + 4 HEADERS + upright shin + MATCHING 7-ROW REAR TIRE TOP (`dy = 19`)
+      canvas:put(bz_x + 4,  bz_y + 19, '.\' .--####--.\\', 'BaDashInk', true)
+      canvas:put(bz_x + 19, bz_y + 19, '|||||[====', 'BaDashChrome', true)
+      canvas:put(bz_x + 25, bz_y + 19, '====', 'BaDashInk', true)
+      canvas:put(bz_x + 29, bz_y + 19, '|  |', 'BaDashCloud', true)
+      canvas:put(bz_x + 34, bz_y + 19, '/####-#\\', 'BaDashInk', true)
+
+      -- FRONT RUBBER + SPOKES + HEADERS + shin + REAR TIRE SPOKES (`dy = 20`)
+      canvas:put(bz_x + 3,  bz_y + 20, '/ /##\\\\ || //##\\', 'BaDashInk', true)
+      canvas:put(bz_x + 8,  bz_y + 20, '\\\\ || //', 'BaDashChrome', true)
+      canvas:put(bz_x + 19, bz_y + 20, '|||||[####', 'BaDashChrome', true)
+      canvas:put(bz_x + 25, bz_y + 20, '####', 'BaDashInk', true)
+      canvas:put(bz_x + 29, bz_y + 20, '|  |', 'BaDashCloud', true)
+      canvas:put(bz_x + 34, bz_y + 20, '|##\\\\//#|', 'BaDashInk', true)
+      canvas:put(bz_x + 37, bz_y + 20, '\\\\//', 'BaDashChrome', true)
+
+      -- FRONT WHEEL CHROME HUB ((O)) + POLISHED CRANKCASE (O) + shin + REAR WHEEL HUB (`dy = 21`)
+      canvas:put(bz_x + 2,  bz_y + 21, '| |#===((O))===#|', 'BaDashInk', true)
       canvas:put(bz_x + 6,  bz_y + 21, '===((O))===', 'BaDashChrome', true)
       canvas:put(bz_x + 10, bz_y + 21, '(O)', 'BaDashCloud', true)
-      canvas:put(bz_x + 19, bz_y + 21, '\\\\\\_[==(O)==]|', 'BaDashChrome', true)
-      canvas:put(bz_x + 26, bz_y + 21, '(O)', 'BaDashCloud', true)
-      canvas:put(bz_x + 33, bz_y + 21, '| |', 'BaDashCloud', true)
-      canvas:put(bz_x + 35, bz_y + 21, '|##\\\\//#', 'BaDashInk', true)
-      canvas:put(bz_x + 38, bz_y + 21, '\\\\//', 'BaDashChrome', true)
+      canvas:put(bz_x + 19, bz_y + 21, '\\\\\\\\_[(O)=', 'BaDashChrome', true)
+      canvas:put(bz_x + 25, bz_y + 21, '(O)', 'BaDashCloud', true)
+      canvas:put(bz_x + 29, bz_y + 21, '|  |', 'BaDashCloud', true)
+      canvas:put(bz_x + 34, bz_y + 21, '|##//\\\\#|', 'BaDashInk', true)
+      canvas:put(bz_x + 37, bz_y + 21, '//\\\\', 'BaDashChrome', true)
 
-      -- FAT FRONT WHEEL LOWER + CHROME EXHAUST COLLECTOR + UPPER MEGAPHONE MUFFLER (`dy = 22`)
-      canvas:put(bz_x + 1,  bz_y + 22, '| |###// || \\\\###|', 'BaDashInk', true)
-      canvas:put(bz_x + 7,  bz_y + 22, '// || \\\\', 'BaDashChrome', true)
-      canvas:put(bz_x + 20, bz_y + 22, '`\\\\==========|', 'BaDashChrome', true)
-      canvas:put(bz_x + 33, bz_y + 22, '| |', 'BaDashCloud', true)
-      canvas:put(bz_x + 35, bz_y + 22, '|#==//==>', 'BaDashInk', true)
-      canvas:put(bz_x + 37, bz_y + 22, '==//==>', 'BaDashCloud', true)
+      -- FRONT WHEEL LOWER + EXHAUST COLLECTOR + shin + UPPER CHROME MEGAPHONE (`dy = 22`)
+      canvas:put(bz_x + 2,  bz_y + 22, '| |##//  ||  \\\\#|', 'BaDashInk', true)
+      canvas:put(bz_x + 7,  bz_y + 22, '//  ||  \\\\', 'BaDashChrome', true)
+      canvas:put(bz_x + 20, bz_y + 22, '`\\\\\\\\====', 'BaDashChrome', true)
+      canvas:put(bz_x + 29, bz_y + 22, '|  |', 'BaDashCloud', true)
+      canvas:put(bz_x + 34, bz_y + 22, '|#==/==>', 'BaDashInk', true)
+      canvas:put(bz_x + 36, bz_y + 22, '==/==>', 'BaDashCloud', true)
 
-      -- HEAVY FRONT TIRE LOWER + WHITE CUFF + LOWER CHROME MEGAPHONE MUFFLER (`dy = 23`)
-      canvas:put(bz_x + 2,  bz_y + 23, '\\ \\###//||\\\\###/', 'BaDashInk', true)
-      canvas:put(bz_x + 8,  bz_y + 23, '//||\\\\', 'BaDashChrome', true)
-      canvas:put(bz_x + 22, bz_y + 23, '`========', 'BaDashChrome', true)
-      canvas:put(bz_x + 31, bz_y + 23, '|__|', 'BaDashCloud', true)
-      canvas:put(bz_x + 35, bz_y + 23, '#=//====>', 'BaDashInk', true)
-      canvas:put(bz_x + 37, bz_y + 23, '//====>', 'BaDashChrome', true)
+      -- FRONT TIRE LOWER + WHITE CUFF + LOWER CHROME MEGAPHONE (`dy = 23`)
+      canvas:put(bz_x + 3,  bz_y + 23, '\\ \\##// || \\\\#/', 'BaDashInk', true)
+      canvas:put(bz_x + 8,  bz_y + 23, '// || \\\\', 'BaDashChrome', true)
+      canvas:put(bz_x + 23, bz_y + 23, '`=====', 'BaDashChrome', true)
+      canvas:put(bz_x + 29, bz_y + 23, '|__|', 'BaDashCloud', true)
+      canvas:put(bz_x + 34, bz_y + 23, '#=//===>', 'BaDashInk', true)
+      canvas:put(bz_x + 36, bz_y + 23, '//===>', 'BaDashChrome', true)
 
-      -- FAT FRONT RUBBER TREAD + BLACK BOOT TOP + FAT REAR TIRE LOWER (`dy = 24`)
-      canvas:put(bz_x + 3,  bz_y + 24, '\'-.##########.-\'', 'BaDashInk', true)
-      canvas:put(bz_x + 30, bz_y + 24, '/===|', 'BaDashInk', true)
-      canvas:put(bz_x + 35, bz_y + 24, '|###-##/', 'BaDashInk', true)
+      -- FRONT RUBBER TREAD + BLACK BOOT TOP + REAR TIRE LOWER (`dy = 24`)
+      canvas:put(bz_x + 4,  bz_y + 24, '\'-.########.-\'', 'BaDashInk', true)
+      canvas:put(bz_x + 28, bz_y + 24, '/===|', 'BaDashInk', true)
+      canvas:put(bz_x + 34, bz_y + 24, '|###-##/', 'BaDashInk', true)
 
       -- LEVEL GROUND CONTACT: FRONT TIRE, ONIZUKA'S BLACK BOOT + KICKSTAND, REAR TIRE (`dy = 25`)
-      canvas:put(bz_x + 6,  bz_y + 25, '\'========\'', 'BaDashInk', true)
-      canvas:put(bz_x + 29, bz_y + 25, '/____|\\', 'BaDashInk', true)
-      canvas:put(bz_x + 36, bz_y + 25, '\'####\'', 'BaDashInk', true)
+      canvas:put(bz_x + 7,  bz_y + 25, '\'======\'', 'BaDashInk', true)
+      canvas:put(bz_x + 27, bz_y + 25, '/____|\\', 'BaDashInk', true)
+      canvas:put(bz_x + 35, bz_y + 25, '\'####\'', 'BaDashInk', true)
 
       -- HEAVY CEL-SHADED GROUND SHADOWS ACROSS THE SUNLIT COURTYARD (`dy = 26`)
-      canvas:put(bz_x + 5,  bz_y + 26, '============', 'BaDashInk', true)
-      canvas:put(bz_x + 28, bz_y + 26, '========', 'BaDashInk', true)
-      canvas:put(bz_x + 36, bz_y + 26, '=====', 'BaDashInk', true)
+      canvas:put(bz_x + 6,  bz_y + 26, '==========', 'BaDashInk', true)
+      canvas:put(bz_x + 26, bz_y + 26, '========', 'BaDashInk', true)
+      canvas:put(bz_x + 35, bz_y + 26, '======', 'BaDashInk', true)
 
-      -- Animated idling ZII exhaust puff & manga rumble (`vrm..` / `VRM!!`) cleanly near the pipes!
-      if bz_x + 22 <= W - 6 then
-        canvas:put(bz_x + 22, bz_y + 25, cp.rumble, 'BaDashArt3', true)
+      -- Animated idling ZII exhaust puff & throttle blip (`vrm..` / `VRM!!` / `BRAAP`) cleanly near the pipes!
+      if bz_x + 19 <= W - 6 and cp.rumble and cp.rumble ~= '     ' then
+        canvas:put(bz_x + 19, bz_y + 25, cp.rumble, cp.blip and 'BaDashArt4' or 'BaDashArt3', true)
       end
-      if bz_x + 44 <= W then
-        canvas:put(bz_x + 44, bz_y + 22, cp.puff:sub(1, 1), 'BaDashCloud', true)
+      if cp.puff and cp.puff ~= '  ' then
+        if bz_x + 42 <= W then
+          canvas:put(bz_x + 42, bz_y + 22, cp.puff:sub(1, 1), 'BaDashCloud', true)
+        end
+        if #cp.puff >= 2 and cp.puff:sub(2, 2) ~= ' ' and bz_x + 43 <= W then
+          canvas:put(bz_x + 43, bz_y + 23, cp.puff:sub(2, 2), 'BaDashCloudShade', true)
+        end
       end
 
       -- Rare long-distance flying baseball soaring from the far courtyard all the way across the sky to the RIGHT!

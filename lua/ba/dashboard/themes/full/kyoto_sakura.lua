@@ -58,6 +58,346 @@ local function kyoto_beam(width, left_cap, right_cap, label)
   return out
 end
 
+--- Draw a graceful pure-ASCII Kyoto kimono figure (3-row body, optional 4th-row wagasa parasol).
+--- Feet rest on `foot_y`, centered around `x`.
+---@param canvas BA.dashboard.Canvas
+---@param x integer center x (occupies x-1..x+1, or up to x+2 / x-2 with parasol)
+---@param foot_y integer ground/deck row
+---@param opts { robe_hl: string, obi_hl: string, parasol_hl?: string, dir?: 'r'|'l', step?: boolean }
+local function draw_kimono_person(canvas, x, foot_y, opts)
+  local dir = opts.dir or 'r'
+  local hem = opts.step and (dir == 'r' and '/_|' or '|_\\') or '|_|'
+
+  -- Clear a subtle 1-col halo on head/body rows so background lattice doesn't tangle into the figure
+  canvas:put(x - 1, foot_y - 2, '   ', 'BaDashNormal', true)
+  canvas:put(x - 1, foot_y - 1, '   ', 'BaDashNormal', true)
+  canvas:put(x - 1, foot_y,     '   ', 'BaDashNormal', true)
+
+  -- Kimono body (feet at foot_y, wide sleeves + obi at foot_y - 1, head at foot_y - 2)
+  canvas:put(x - 1, foot_y,     hem,   opts.robe_hl, true)
+  canvas:put(x - 1, foot_y - 1, '/ \\', opts.robe_hl, true)
+  canvas:put(x,     foot_y - 1, '=',   opts.obi_hl, true)
+  canvas:put(x,     foot_y - 2, 'o',   'BaDashDesc', true)
+
+  -- Optional Kyoto wagasa paper parasol held gracefully beside the sleeve (never overwriting / or \)
+  if opts.parasol_hl then
+    local shaft_x = (dir == 'r') and (x + 2) or (x - 2)
+    local roof_x = (dir == 'r') and (x - 1) or (x - 3)
+    canvas:put(shaft_x, foot_y - 1, '|',     'BaDashArt1', true)
+    canvas:put(shaft_x, foot_y - 2, '|',     'BaDashArt1', true)
+    canvas:put(roof_x,  foot_y - 3, '.---.', opts.parasol_hl, true)
+    canvas:put(roof_x + 2, foot_y - 3, '-',  'BaDashFrameAccent', true)
+  end
+end
+
+--- Build a serene, unhurried timeline for kimono strollers crossing Tatsumi Bridge (left flank).
+---@return { states: table[], intervals: integer[] }
+local function build_bridge_stroll_timeline()
+  local states, intervals = {}, {}
+  local function push(st, ms)
+    states[#states + 1] = st
+    intervals[#intervals + 1] = ms
+  end
+
+  -- Quiet initial pause so the scene opens serene
+  push({ active = false }, 7500)
+
+  -- Pass 1 (Left -> Right): Woman in vermilion kimono + pink wagasa parasol crosses Tatsumi Bridge
+  local n1 = 16
+  for i = 1, n1 do
+    local t = ((i - 1) / n1) * 0.50 -- 0.00 -> 0.47 (approaches & climbs to bridge crest)
+    push({
+      active = true, dir = 'r', t = t,
+      robe_hl = 'BaDashArt4', obi_hl = 'BaDashFrameAccent', parasol_hl = 'BaDashArt3',
+      step = (math.floor((i - 1) / 2) % 2 == 1),
+    }, 420)
+  end
+  -- Pauses gracefully on the crest of Tatsumi Bridge admiring the sakura & canal
+  push({
+    active = true, dir = 'r', t = 0.50,
+    robe_hl = 'BaDashArt4', obi_hl = 'BaDashFrameAccent', parasol_hl = 'BaDashArt3',
+    step = false,
+  }, 6500)
+  for i = 1, n1 do
+    local t = 0.50 + (i / n1) * 0.50 -- 0.53 -> 1.00 (strolls gently off to the right)
+    push({
+      active = true, dir = 'r', t = t,
+      robe_hl = 'BaDashArt4', obi_hl = 'BaDashFrameAccent', parasol_hl = 'BaDashArt3',
+      step = (math.floor((i - 1) / 2) % 2 == 1),
+    }, 420)
+  end
+
+  -- Long calm empty bridge stretch
+  push({ active = false }, 18000)
+
+  -- Pass 2 (Right -> Left): Stroller in indigo kimono crosses bridge toward the weeping sakura
+  local n2 = 16
+  for i = 1, n2 do
+    local t = 1.0 - ((i - 1) / n2) * 0.48 -- 1.00 -> 0.55
+    push({
+      active = true, dir = 'l', t = t,
+      robe_hl = 'BaDashKimonoIndigo', obi_hl = 'BaDashFrameAccent',
+      step = (math.floor((i - 1) / 2) % 2 == 1),
+    }, 440)
+  end
+  push({
+    active = true, dir = 'l', t = 0.52,
+    robe_hl = 'BaDashKimonoIndigo', obi_hl = 'BaDashFrameAccent',
+    step = false,
+  }, 5200)
+  for i = 1, n2 do
+    local t = 0.52 - (i / n2) * 0.52 -- 0.49 -> 0.00
+    push({
+      active = true, dir = 'l', t = t,
+      robe_hl = 'BaDashKimonoIndigo', obi_hl = 'BaDashFrameAccent',
+      step = (math.floor((i - 1) / 2) % 2 == 1),
+    }, 440)
+  end
+
+  push({ active = false }, 20000)
+  return { states = states, intervals = intervals }
+end
+
+--- Build a serene timeline for kimono strollers along the Gion Machiya canal promenade (right flank).
+---@return { states: table[], intervals: integer[] }
+local function build_gion_stroll_timeline()
+  local states, intervals = {}, {}
+  local function push(st, ms)
+    states[#states + 1] = st
+    intervals[#intervals + 1] = ms
+  end
+
+  -- Calm opening
+  push({ active = false }, 4000)
+
+  -- Vignette 1: Couple strolling Right -> Left along the Gion machiya promenade
+  local c_n1 = 16
+  for i = 1, c_n1 do
+    local t = 1.0 - ((i - 1) / c_n1) * 0.48 -- 1.00 -> 0.55
+    push({
+      active = true, kind = 'couple', dir = 'l', t = t,
+      step = (math.floor((i - 1) / 2) % 2 == 1),
+    }, 420)
+  end
+  -- Pause together gazing at the canal blossoms
+  push({ active = true, kind = 'couple', dir = 'l', t = 0.52, step = false }, 5500)
+  for i = 1, c_n1 do
+    local t = 0.52 - (i / c_n1) * 0.52 -- 0.49 -> 0.00
+    push({
+      active = true, kind = 'couple', dir = 'l', t = t,
+      step = (math.floor((i - 1) / 2) % 2 == 1),
+    }, 420)
+  end
+
+  push({ active = false }, 15000)
+
+  -- Vignette 2: Stroller in matcha kimono walks Left -> Gion teahouse noren doorway and steps inside
+  local n_in = 12
+  for i = 1, n_in do
+    local t = (i - 1) / (n_in - 1)
+    push({
+      active = true, kind = 'to_teahouse', dir = 'r', t = t,
+      robe_hl = 'BaDashArt2', obi_hl = 'BaDashArt4',
+      step = (math.floor((i - 1) / 2) % 2 == 1),
+    }, 440)
+  end
+  push({
+    active = true, kind = 'to_teahouse', dir = 'r', t = 1.0,
+    robe_hl = 'BaDashArt2', obi_hl = 'BaDashArt4', step = false,
+  }, 900)
+
+  push({ active = false }, 16000)
+
+  -- Vignette 3: Woman in sakura-pink kimono with crimson parasol steps out of the teahouse & strolls right
+  push({
+    active = true, kind = 'from_teahouse', dir = 'r', t = 0.0,
+    robe_hl = 'BaDashArt3', obi_hl = 'BaDashFrameAccent', parasol_hl = 'BaDashArt4',
+    step = false,
+  }, 1200)
+  local n_out = 18
+  for i = 1, n_out do
+    local t = i / n_out
+    push({
+      active = true, kind = 'from_teahouse', dir = 'r', t = t,
+      robe_hl = 'BaDashArt3', obi_hl = 'BaDashFrameAccent', parasol_hl = 'BaDashArt4',
+      step = (math.floor((i - 1) / 2) % 2 == 1),
+    }, 420)
+  end
+
+  push({ active = false }, 14000)
+  return { states = states, intervals = intervals }
+end
+
+local BRIDGE_STROLL = build_bridge_stroll_timeline()
+local GION_STROLL = build_gion_stroll_timeline()
+
+--- Draw a graceful pure-ASCII Kyoto heron (aosagi / white egret) gliding, landing, wading, or catching fish.
+--- `x` is the center of the bird's body, `foot_y` is the shallow canal water row.
+---@param canvas BA.dashboard.Canvas
+---@param x integer
+---@param foot_y integer
+---@param st table heron state
+local function draw_heron(canvas, x, foot_y, st)
+  local pose = st.pose or 'stand'
+  if pose == 'glide_up' then
+    canvas:put(x - 5, foot_y - 3, ' \\       / ', 'BaDashDesc', true)
+    canvas:put(x - 4, foot_y - 2, " '-<o)--' ",  'BaDashFooter', true)
+    canvas:put(x - 1, foot_y - 2, '<o',          'BaDashDesc', true)
+    canvas:put(x - 1, foot_y - 2, '<',           'BaDashFrameAccent', true)
+    canvas:put(x + 2, foot_y - 1, '\\',          'BaDashArt1', true)
+  elseif pose == 'glide_flat' then
+    canvas:put(x - 5, foot_y - 2, ' .--<o)--. ', 'BaDashFooter', true)
+    canvas:put(x - 4, foot_y - 2, '.--',         'BaDashDesc', true)
+    canvas:put(x - 1, foot_y - 2, '<o',          'BaDashDesc', true)
+    canvas:put(x - 1, foot_y - 2, '<',           'BaDashFrameAccent', true)
+    canvas:put(x + 2, foot_y - 1, '\\',          'BaDashArt1', true)
+  elseif pose == 'flare' then
+    canvas:put(x - 5, foot_y - 3, ' \\  <o  / ', 'BaDashDesc', true)
+    canvas:put(x - 1, foot_y - 3, '<',           'BaDashFrameAccent', true)
+    canvas:put(x - 4, foot_y - 2, " '-/\\-' ",   'BaDashFooter', true)
+    canvas:put(x - 2, foot_y - 1, ' | | ',       'BaDashArt1', true)
+  elseif pose == 'splash' then
+    canvas:put(x - 5, foot_y - 3, ' \\  <o  / ', 'BaDashDesc', true)
+    canvas:put(x - 1, foot_y - 3, '<',           'BaDashFrameAccent', true)
+    canvas:put(x - 3, foot_y - 2, " '  \\  ' ",  'BaDashFooter', true)
+    canvas:put(x,     foot_y - 2, '\\',          'BaDashDesc', true)
+    canvas:put(x - 2, foot_y - 1, ' (___> ',     'BaDashDesc', true)
+    canvas:put(x + 3, foot_y - 1, '>',           'BaDashFooter', true)
+    canvas:put(x - 4, foot_y,     ' ~ *     * ~ ', 'BaDashDesc', true)
+    canvas:put(x - 3, foot_y,     '~',           'BaDashArtDim', true)
+    canvas:put(x,     foot_y,     '| |',         'BaDashArt1', true)
+    canvas:put(x + 7, foot_y,     '~',           'BaDashArtDim', true)
+  elseif pose == 'stand' or pose == 'one_leg' then
+    canvas:put(x - 3, foot_y - 3, ' <o ',        'BaDashDesc', true)
+    canvas:put(x - 2, foot_y - 3, '<',           'BaDashFrameAccent', true)
+    canvas:put(x - 1, foot_y - 2, ' \\ ',        'BaDashDesc', true)
+    canvas:put(x - 2, foot_y - 1, ' (___> ',     'BaDashDesc', true)
+    canvas:put(x + 3, foot_y - 1, '>',           'BaDashFooter', true)
+    canvas:put(x - 2, foot_y,     '~     ~',     'BaDashArtDim', true)
+    if pose == 'one_leg' then
+      canvas:put(x + 1, foot_y, '|', 'BaDashArt1', true)
+    else
+      canvas:put(x, foot_y, '| |', 'BaDashArt1', true)
+    end
+  elseif pose == 'crouch' then
+    -- Low stalking crouch aimed at a silver fish glint in the shallow water
+    canvas:put(x - 5, foot_y - 2, ' <o__ ',      'BaDashDesc', true)
+    canvas:put(x - 4, foot_y - 2, '<',           'BaDashFrameAccent', true)
+    canvas:put(x - 2, foot_y - 1, ' (___> ',     'BaDashDesc', true)
+    canvas:put(x + 3, foot_y - 1, '>',           'BaDashFooter', true)
+    canvas:put(x - 6, foot_y,     ' ~.~       ~ ', 'BaDashArtDim', true)
+    canvas:put(x - 5, foot_y,     '~.~',         'BaDashHeader', true) -- shimmering fish ripple
+    canvas:put(x,     foot_y,     '| |',         'BaDashArt1', true)
+  elseif pose == 'strike' then
+    -- Lightning-fast plunge into the water with bright splash
+    canvas:put(x - 3, foot_y - 2, ' _ ',         'BaDashDesc', true)
+    canvas:put(x - 4, foot_y - 1, ' / (___> ',   'BaDashDesc', true)
+    canvas:put(x + 3, foot_y - 1, '>',           'BaDashFooter', true)
+    canvas:put(x - 6, foot_y,     ' *v*       ~ ', 'BaDashDesc', true)
+    canvas:put(x - 4, foot_y,     'v',           'BaDashFrameAccent', true)
+    canvas:put(x,     foot_y,     '| |',         'BaDashArt1', true)
+    canvas:put(x + 4, foot_y,     '~',           'BaDashArtDim', true)
+  elseif pose == 'catch_a' or pose == 'catch_b' then
+    -- Lifts head proudly with a wriggling silver fish held in its golden beak!
+    local fish = (pose == 'catch_a') and '><>' or '<><'
+    canvas:put(x - 6, foot_y - 3, ' ' .. fish .. '<o ', 'BaDashHeader', true)
+    canvas:put(x - 2, foot_y - 3, '<o',          'BaDashDesc', true)
+    canvas:put(x - 2, foot_y - 3, '<',           'BaDashFrameAccent', true)
+    canvas:put(x - 1, foot_y - 2, ' \\ ',        'BaDashDesc', true)
+    canvas:put(x - 2, foot_y - 1, ' (___> ',     'BaDashDesc', true)
+    canvas:put(x + 3, foot_y - 1, '>',           'BaDashFooter', true)
+    canvas:put(x - 5, foot_y,     ' ~ ~      ~ ', 'BaDashArtDim', true)
+    canvas:put(x,     foot_y,     '| |',         'BaDashArt1', true)
+  elseif pose == 'swallow' then
+    -- Tilts head skyward swallowing the fish
+    canvas:put(x - 2, foot_y - 3, ' ^o ',        'BaDashDesc', true)
+    canvas:put(x - 1, foot_y - 3, '^',           'BaDashFrameAccent', true)
+    canvas:put(x - 1, foot_y - 2, ' \\ ',        'BaDashDesc', true)
+    canvas:put(x - 2, foot_y - 1, ' (___> ',     'BaDashDesc', true)
+    canvas:put(x + 3, foot_y - 1, '>',           'BaDashFooter', true)
+    canvas:put(x - 2, foot_y,     '~     ~',     'BaDashArtDim', true)
+    canvas:put(x,     foot_y,     '| |',         'BaDashArt1', true)
+  end
+end
+
+--- Build a long, meditative timeline for a Kyoto heron gliding down to the Shirakawa canal,
+--- staying motionless for ~90s while occasionally catching fish, then lifting back into the sky.
+---@return { states: table[], intervals: integer[] }
+local function build_heron_timeline()
+  local states, intervals = {}, {}
+  local function push(st, ms)
+    states[#states + 1] = st
+    intervals[#intervals + 1] = ms
+  end
+
+  -- 1. Calm open canal on launch before the heron glides down
+  push({ active = false }, 6000)
+
+  -- 2. Graceful glide down from the upper-right spring sky to the shallow canal
+  local glide_steps = {
+    { dx = 22, dy = -12, pose = 'glide_up'   },
+    { dx = 18, dy = -10, pose = 'glide_flat' },
+    { dx = 14, dy = -8,  pose = 'glide_up'   },
+    { dx = 10, dy = -6,  pose = 'glide_flat' },
+    { dx = 7,  dy = -4,  pose = 'glide_up'   },
+    { dx = 4,  dy = -3,  pose = 'glide_flat' },
+    { dx = 2,  dy = -2,  pose = 'flare'      },
+    { dx = 0,  dy = -1,  pose = 'flare'      },
+    { dx = 0,  dy = 0,   pose = 'splash'     },
+  }
+  for i, gs in ipairs(glide_steps) do
+    push({ active = true, dx = gs.dx, dy = gs.dy, pose = gs.pose }, (i >= 7) and 480 or 420)
+  end
+
+  -- 3. Long serene motionless stay in the sparkling canal (~25s)
+  push({ active = true, dx = 0, dy = 0, pose = 'stand'   }, 14000)
+  push({ active = true, dx = 0, dy = 0, pose = 'one_leg' }, 11000)
+
+  -- 4. First fish catch: tense crouch -> lightning strike -> wriggling silver fish -> swallow
+  push({ active = true, dx = 0, dy = 0, pose = 'stand'   }, 1400)
+  push({ active = true, dx = 0, dy = 0, pose = 'crouch'  }, 2400)
+  push({ active = true, dx = 0, dy = 0, pose = 'strike'  }, 450)
+  push({ active = true, dx = 0, dy = 0, pose = 'catch_a' }, 950)
+  push({ active = true, dx = 0, dy = 0, pose = 'catch_b' }, 950)
+  push({ active = true, dx = 0, dy = 0, pose = 'swallow' }, 950)
+
+  -- 5. Another long meditative stay (~34s)
+  push({ active = true, dx = 0, dy = 0, pose = 'stand'   }, 16000)
+  push({ active = true, dx = 0, dy = 0, pose = 'one_leg' }, 18000)
+
+  -- 6. Second fish catch
+  push({ active = true, dx = 0, dy = 0, pose = 'stand'   }, 1400)
+  push({ active = true, dx = 0, dy = 0, pose = 'crouch'  }, 2400)
+  push({ active = true, dx = 0, dy = 0, pose = 'strike'  }, 450)
+  push({ active = true, dx = 0, dy = 0, pose = 'catch_a' }, 950)
+  push({ active = true, dx = 0, dy = 0, pose = 'catch_b' }, 950)
+  push({ active = true, dx = 0, dy = 0, pose = 'swallow' }, 950)
+
+  -- 7. Calm resting stretch before lifting off (~24s)
+  push({ active = true, dx = 0, dy = 0, pose = 'stand'   }, 24000)
+
+  -- 8. Takeoff back into the sunlit spring sky
+  local lift_steps = {
+    { dx = 0,  dy = 0,   pose = 'splash'     },
+    { dx = -1, dy = -1,  pose = 'flare'      },
+    { dx = -3, dy = -3,  pose = 'glide_up'   },
+    { dx = -6, dy = -5,  pose = 'glide_flat' },
+    { dx = -10, dy = -7, pose = 'glide_up'   },
+    { dx = -14, dy = -9, pose = 'glide_flat' },
+    { dx = -19, dy = -12, pose = 'glide_up'  },
+  }
+  for i, ls in ipairs(lift_steps) do
+    push({ active = true, dx = ls.dx, dy = ls.dy, pose = ls.pose }, (i <= 2) and 480 or 420)
+  end
+
+  -- 9. Peaceful empty river before the heron returns
+  push({ active = false }, 20000)
+
+  return { states = states, intervals = intervals }
+end
+
+local HERON_TIMELINE = build_heron_timeline()
+
 ---@type BA.dashboard.Theme
 return {
   id = 'kyoto_sakura',
@@ -84,6 +424,7 @@ return {
     Art3         = { fg = '#ffb0c4', bold = true,    ctermfg = 218,                cterm16_fg = 'Magenta' },
     Art4         = { fg = '#e35d67', bold = true,    ctermfg = 167,                cterm16_fg = 'Red' },
     ArtDim       = { fg = '#72d0e0',                 ctermfg = 80,                 cterm16_fg = 'Cyan' },
+    KimonoIndigo = { fg = '#8fa8f2', bold = true,    ctermfg = 111,                cterm16_fg = 'Blue' },
   },
 
   -- Clean pure-ASCII NEOVIM banner (all lines exact 48 cols)
@@ -216,6 +557,24 @@ return {
           { s1 = '   ) (  ', s2 = '  ( )   ' },
         },
       },
+      -- Kimono strollers gracefully crossing arched Tatsumi Bridge (left flank)
+      stroll_l = {
+        interval_ms = BRIDGE_STROLL.intervals,
+        initial_delay_ms = BRIDGE_STROLL.intervals[1],
+        states = BRIDGE_STROLL.states,
+      },
+      -- Kimono strollers & couples along the Gion machiya canal promenade (right flank)
+      stroll_r = {
+        interval_ms = GION_STROLL.intervals,
+        initial_delay_ms = GION_STROLL.intervals[1],
+        states = GION_STROLL.states,
+      },
+      -- Kyoto heron (aosagi) gliding down into the Shirakawa canal, staying ~90s & catching fish
+      heron = {
+        interval_ms = HERON_TIMELINE.intervals,
+        initial_delay_ms = HERON_TIMELINE.intervals[1],
+        states = HERON_TIMELINE.states,
+      },
     },
     render = function(canvas, s, ctx)
       local W, H = ctx.width, ctx.height
@@ -328,6 +687,27 @@ return {
           canvas:put(br_x + 3,  br_y + 3, '||', 'BaDashFrameGrain', true)
           canvas:put(br_x + 11, br_y + 3, '||', 'BaDashFrameGrain', true)
           canvas:put(br_x + 20, br_y + 3, '||', 'BaDashFrameGrain', true)
+
+          -- Kimono stroller crossing Tatsumi Bridge (clips cleanly within the left flank)
+          local sl = s.stroll_l
+          if sl and sl.active then
+            local x0 = math.max(7, br_x - 4)
+            local x1 = left_space - 1
+            local sx = math.floor(x0 + (x1 - x0) * (sl.t or 0) + 0.5)
+            if sx >= 6 and sx <= left_space - 1 then
+              -- Follow the gentle arch of Tatsumi Bridge (feet on deck; slight 1-row lift at center crest)
+              local on_bridge = (sx >= br_x and sx <= br_x + 24)
+              local on_crest = (sx >= br_x + 5 and sx <= br_x + 19)
+              local foot_y = on_crest and (br_y + 1) or (on_bridge and (br_y + 2) or (river_top - 2))
+              draw_kimono_person(canvas, sx, foot_y, {
+                robe_hl = sl.robe_hl,
+                obi_hl = sl.obi_hl,
+                parasol_hl = sl.parasol_hl,
+                dir = sl.dir,
+                step = sl.step,
+              })
+            end
+          end
         end
       end
 
@@ -395,6 +775,45 @@ return {
             canvas:put(m2 + 11, mach_top + 5, '::', 'BaDashFrameGrain', true)
             canvas:put(m2 + 1, mach_top + 6, '|  |___| |__| |', 'BaDashArt1', true)
           end
+
+          -- Kimono strollers & couples walking along the sunlit Gion machiya canal promenade
+          local sr = s.stroll_r
+          if sr and sr.active then
+            local prom_l = right_start + 2
+            local prom_r = W - 3
+            local door_x = m1 + 11 -- crimson noren teahouse entrance
+            local foot_y = bank_y - 1 -- standing cleanly on top of the stone canal embankment
+            local function draw_clipped(px_k, opts_k)
+              if px_k >= prom_l + 1 and px_k <= prom_r - 1 then
+                draw_kimono_person(canvas, px_k, foot_y, opts_k)
+              end
+            end
+
+            if sr.kind == 'couple' then
+              local gx = math.floor(prom_l + (prom_r - prom_l) * (sr.t or 0) + 0.5)
+              -- Woman in sakura-pink kimono with crimson parasol + companion in indigo kimono beside her
+              draw_clipped(gx, {
+                robe_hl = 'BaDashArt3', obi_hl = 'BaDashFrameAccent', parasol_hl = 'BaDashArt4',
+                dir = sr.dir, step = sr.step,
+              })
+              draw_clipped(gx + 6, {
+                robe_hl = 'BaDashKimonoIndigo', obi_hl = 'BaDashFrameAccent',
+                dir = sr.dir, step = not sr.step,
+              })
+            elseif sr.kind == 'to_teahouse' then
+              local gx = math.floor(prom_l + (door_x - prom_l) * (sr.t or 0) + 0.5)
+              draw_clipped(gx, {
+                robe_hl = sr.robe_hl, obi_hl = sr.obi_hl, parasol_hl = sr.parasol_hl,
+                dir = sr.dir, step = sr.step,
+              })
+            elseif sr.kind == 'from_teahouse' then
+              local gx = math.floor(door_x + (prom_r - door_x) * (sr.t or 0) + 0.5)
+              draw_clipped(gx, {
+                robe_hl = sr.robe_hl, obi_hl = sr.obi_hl, parasol_hl = sr.parasol_hl,
+                dir = sr.dir, step = sr.step,
+              })
+            end
+          end
         end
       end
 
@@ -446,6 +865,18 @@ return {
         local hl = (ch == '=') and 'BaDashFooter' or 'BaDashArt2'
         canvas:put(x, near_bank_y, ch, hl, true)
       end)
+
+      -- 3B. KYOTO HERON (AOSAGI): Glides down into the sparkling right-flank canal, stands still & catches fish!
+      local hs = s.heron
+      if hs and hs.active and right_space >= 24 and H >= 24 then
+        local base_x = right_start + math.max(9, math.min(16, math.floor(right_space * 0.34)))
+        local base_y = river_bot - 1
+        local hx = base_x + (hs.dx or 0)
+        local hy = base_y + (hs.dy or 0)
+        if hx >= right_start + 5 and hx <= W - 6 and hy >= 4 and hy <= river_bot then
+          draw_heron(canvas, hx, hy, hs)
+        end
+      end
 
       -- 4. FOREGROUND: SUNLIT WOVEN HANAMI PICNIC MAT UNDER THE SAKURA (cleanly below the menu!)
       river_row_iter(picnic_top, function(x)

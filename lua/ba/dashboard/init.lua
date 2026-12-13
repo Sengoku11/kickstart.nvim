@@ -57,6 +57,7 @@ local backdrop = require 'ba.dashboard.backdrop'
 local weather = require 'ba.dashboard.weather'
 local frame_ns = vim.api.nvim_create_namespace 'ba_dashboard_frame'
 local anim_ns = vim.api.nvim_create_namespace 'ba_dashboard_anim'
+local hl_ns = vim.api.nvim_create_namespace 'ba_dashboard_hl'
 local state_file = vim.fn.stdpath 'state' .. '/dashboard-theme.json'
 
 M.config = {
@@ -88,7 +89,7 @@ local state = {
   art_pad_top = 0,
   art_start_col = nil, ---@type integer?
   frame_inner = nil, ---@type BA.dashboard.WeatherBounds?
-  saved_winhl = {}, ---@type table<integer, string>
+  hl_ns_wins = {}, ---@type table<integer, boolean>
   saved_fillchars = {}, ---@type table<integer, string>
   saved_laststatus = nil, ---@type integer?
   saved_cmdheight = nil, ---@type integer?
@@ -338,24 +339,25 @@ local function pick_initial_theme_id()
   return chosen
 end
 
+local SNACKS_HL_MAP = {
+  Normal = { 'Normal', 'NormalFloat', 'SnacksDashboardNormal', 'SnacksDashboardTerminal' },
+  Header = { 'SnacksDashboardHeader' },
+  Icon = { 'SnacksDashboardIcon' },
+  Key = { 'SnacksDashboardKey' },
+  Desc = { 'SnacksDashboardDesc' },
+  Title = { 'SnacksDashboardTitle' },
+  Dir = { 'SnacksDashboardDir' },
+  File = { 'SnacksDashboardFile' },
+  Footer = { 'SnacksDashboardFooter' },
+  Special = { 'SnacksDashboardSpecial' },
+}
+
+--- Return empty winhighlight: dashboard highlights are applied via a window-private highlight
+--- namespace (`nvim_win_set_hl_ns`), preventing `Normal` contamination of lazy-loaded plugins
+--- (bufferline, gitsigns, etc.) and `winhighlight` inheritance into floats/splits (fidget, etc.).
 ---@return string
 function M.winhighlight()
-  return table.concat({
-    'Normal:BaDashNormal',
-    'NormalFloat:BaDashNormal',
-    'EndOfBuffer:BaDashEob',
-    'SnacksDashboardNormal:BaDashNormal',
-    'SnacksDashboardHeader:BaDashHeader',
-    'SnacksDashboardIcon:BaDashIcon',
-    'SnacksDashboardKey:BaDashKey',
-    'SnacksDashboardDesc:BaDashDesc',
-    'SnacksDashboardTitle:BaDashTitle',
-    'SnacksDashboardDir:BaDashDir',
-    'SnacksDashboardFile:BaDashFile',
-    'SnacksDashboardFooter:BaDashFooter',
-    'SnacksDashboardSpecial:BaDashSpecial',
-    'SnacksDashboardTerminal:BaDashNormal',
-  }, ',')
+  return ''
 end
 
 ---@param theme BA.dashboard.Theme
@@ -368,13 +370,15 @@ function M.apply_highlights(theme)
   local default_bg = bg_spec.bg
   local default_ctermbg = low_color and bg_spec.cterm16_bg or bg_spec.ctermbg
 
-  -- Hide EndOfBuffer (~) cleanly against the dashboard background
-  vim.api.nvim_set_hl(0, 'BaDashEob', {
+  -- Hide EndOfBuffer (~) cleanly against the dashboard background (window-private ns only)
+  local eob_hl = {
     fg = default_bg,
     bg = default_bg,
     ctermfg = default_ctermbg,
     ctermbg = default_ctermbg,
-  })
+  }
+  vim.api.nvim_set_hl(hl_ns, 'BaDashEob', eob_hl)
+  vim.api.nvim_set_hl(hl_ns, 'EndOfBuffer', eob_hl)
 
   for key, group in pairs(HL_MAP) do
     local spec = theme.palette[key]
@@ -388,11 +392,17 @@ function M.apply_highlights(theme)
         ctermfg = low_color and (spec.cterm16_fg or spec.ctermfg) or spec.ctermfg,
         ctermbg = low_color and (spec.cterm16_bg or default_ctermbg) or (spec.ctermbg or default_ctermbg),
       }
-      vim.api.nvim_set_hl(0, group, hl)
+      vim.api.nvim_set_hl(hl_ns, group, hl)
+      local mapped = SNACKS_HL_MAP[key]
+      if mapped then
+        for _, target_group in ipairs(mapped) do
+          vim.api.nvim_set_hl(hl_ns, target_group, hl)
+        end
+      end
     end
   end
 
-  -- Allow themes to define extra surface/shading highlight groups (e.g. Sky, Glass, Yard -> BaDashSky, etc.)
+  -- Allow themes to define extra surface/shading highlight groups (e.g. Fitolamp, KimonoIndigo -> BaDash*)
   for key, spec in pairs(theme.palette) do
     if not HL_MAP[key] and type(spec) == 'table' then
       local hl = {
@@ -404,7 +414,7 @@ function M.apply_highlights(theme)
         ctermfg = low_color and (spec.cterm16_fg or spec.ctermfg) or spec.ctermfg,
         ctermbg = low_color and (spec.cterm16_bg or default_ctermbg) or (spec.ctermbg or default_ctermbg),
       }
-      vim.api.nvim_set_hl(0, 'BaDash' .. key, hl)
+      vim.api.nvim_set_hl(hl_ns, 'BaDash' .. key, hl)
     end
   end
 end
@@ -1189,20 +1199,12 @@ local function apply_winhighlight(win)
   if not (win and vim.api.nvim_win_is_valid(win)) then
     return
   end
-  local target = M.winhighlight()
-  if state.saved_winhl[win] == nil then
-    local current = vim.wo[win].winhighlight or ''
-    if current == target or current:find 'BaDash' then
-      state.saved_winhl[win] = ''
-    else
-      state.saved_winhl[win] = current
-    end
-  end
   if state.saved_fillchars[win] == nil then
     local cur_fc = vim.wo[win].fillchars or ''
     state.saved_fillchars[win] = cur_fc == 'eob: ' and '' or cur_fc
   end
-  vim.wo[win].winhighlight = target
+  state.hl_ns_wins[win] = true
+  vim.api.nvim_win_set_hl_ns(win, hl_ns)
   vim.wo[win].fillchars = 'eob: '
 end
 
@@ -1287,21 +1289,41 @@ local function restore_winhighlight(win)
   if not win then
     return
   end
-  local prev = state.saved_winhl[win]
+  local had_ns = state.hl_ns_wins[win]
   local prev_fc = state.saved_fillchars[win]
-  state.saved_winhl[win] = nil
+  state.hl_ns_wins[win] = nil
   state.saved_fillchars[win] = nil
   if vim.api.nvim_win_is_valid(win) then
     local buf = vim.api.nvim_win_get_buf(win)
     if vim.bo[buf].filetype ~= 'snacks_dashboard' then
-      local current = vim.wo[win].winhighlight or ''
-      if prev ~= nil or current:find 'BaDash' then
-        vim.wo[win].winhighlight = prev or ''
+      if had_ns then
+        pcall(vim.api.nvim_win_set_hl_ns, win, 0)
       end
       -- Only restore fillchars on windows that were actually owned by the dashboard
       if prev_fc ~= nil then
         vim.wo[win].fillchars = prev_fc
       end
+    end
+  end
+end
+
+--- Ensure only snacks_dashboard windows have `hl_ns` attached, and every other window stays on ns 0.
+local function sync_all_win_hl_ns()
+  for _, win in ipairs(vim.api.nvim_list_wins()) do
+    if vim.api.nvim_win_is_valid(win) then
+      local buf = vim.api.nvim_win_get_buf(win)
+      if vim.api.nvim_buf_is_valid(buf) and vim.bo[buf].filetype == 'snacks_dashboard' then
+        apply_winhighlight(win)
+      elseif state.hl_ns_wins[win] or state.saved_fillchars[win] ~= nil then
+        restore_winhighlight(win)
+      end
+    end
+  end
+  -- Prune closed window ids
+  for win in pairs(state.hl_ns_wins) do
+    if not vim.api.nvim_win_is_valid(win) then
+      state.hl_ns_wins[win] = nil
+      state.saved_fillchars[win] = nil
     end
   end
 end
@@ -1363,17 +1385,25 @@ function M.setup(opts)
     end,
   })
 
-  -- Ensure normal buffers opened in the dashboard window never inherit BaDash* winhighlight
+  -- Ensure normal buffers, splits, and floats never inherit dashboard highlights
   vim.api.nvim_create_autocmd({ 'BufWinEnter', 'WinEnter', 'TabEnter' }, {
     group = group,
-    callback = function(ev)
-      local win = vim.api.nvim_get_current_win()
-      if vim.bo[ev.buf].filetype == 'snacks_dashboard' then
-        apply_winhighlight(win)
-      else
-        restore_winhighlight(win)
-      end
+    callback = function()
+      sync_all_win_hl_ns()
       sync_chrome_for_dashboard()
+    end,
+  })
+  vim.api.nvim_create_autocmd('WinNew', {
+    group = group,
+    callback = function()
+      -- Never let a newly created split/float inherit the dashboard's window-private hl_ns
+      local win = vim.api.nvim_get_current_win()
+      if vim.api.nvim_win_is_valid(win) then
+        local buf = vim.api.nvim_win_get_buf(win)
+        if not vim.api.nvim_buf_is_valid(buf) or vim.bo[buf].filetype ~= 'snacks_dashboard' then
+          pcall(vim.api.nvim_win_set_hl_ns, win, 0)
+        end
+      end
     end,
   })
 
@@ -1438,7 +1468,8 @@ function M.setup(opts)
     group = group,
     pattern = 'SnacksDashboardUpdatePre',
     callback = function()
-      -- Hide chrome BEFORE Snacks computes self._size and lays out Frame 1
+      -- Attach window-private hl_ns and hide chrome BEFORE Snacks computes self._size & renders Frame 1
+      sync_all_win_hl_ns()
       sync_chrome_for_dashboard()
       M.stop_animation()
       backdrop.stop()

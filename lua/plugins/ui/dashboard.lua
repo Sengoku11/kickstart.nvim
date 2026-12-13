@@ -22,7 +22,7 @@ return {
       dash_theme.setup {
         mode = 'default',    -- 'default' | 'random' | 'sequence' (draws from `active_set`)
         active_set = 'full', -- 'full' | 'minimal' | 'all' | custom set name | { 'set1', 'set2' }
-        default_theme = 'full/naruto_ramen',
+        default_theme = 'full/doomer_winter',
         sets = {
           -- Fullscreen canvas themes (default set)
           full = {

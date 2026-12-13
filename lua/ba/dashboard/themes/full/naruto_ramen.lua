@@ -916,9 +916,27 @@ return {
           end
         end
 
-        -- 3d. FOREGROUND RIGHT: NARUTO'S GIANT STEAMING MISO RAMEN BOWL + EMPTY BOWL TOWER!
-        local bx = right_start + math.max(4, math.floor((right_space - 26) * 0.55))
+        -- 3d. FOREGROUND RIGHT: STEAMING MATCHA TEA CUP + NARUTO'S GIANT RAMEN BOWL + EMPTY BOWL TOWER!
+        local bx = right_start + math.max(9, math.floor((right_space - 24) * 0.52))
+        if bx + 23 > W - 1 then
+          bx = math.max(right_start + 8, W - 25)
+        end
         local by = floor_y - 5
+
+        -- Traditional handleless Japanese ceramic yunomi teacup of hot green matcha tea beside the ramen!
+        local mx = (bx - 9 >= right_start + 1) and (bx - 9) or (bx - 8)
+        if mx >= right_start + 1 and mx + 7 <= bx then
+          local m_steam = (st.s1:find('%(') == 2) and ' ( ~' or ' ~ )'
+          put_y(mx + 1, floor_y - 4, m_steam, 'BaDashMoon')
+          put_y(mx,     floor_y - 3, '.-----.', 'BaDashStone')
+          put_y(mx,     floor_y - 2, '|~~~~~|', 'BaDashStone')
+          put_y(mx + 1, floor_y - 2, '~~~~~', 'BaDashArt2')
+          put_y(mx,     floor_y - 1, '|:::::|', 'BaDashTimber')
+          put_y(mx,     floor_y - 1, '|', 'BaDashStone')
+          put_y(mx + 6, floor_y - 1, '|', 'BaDashStone')
+          put_y(mx + 1, floor_y,     '\'---\'', 'BaDashStoneDim')
+        end
+
         put_y(bx + 2, by - 2, st.s2, 'BaDashMoon')
         put_y(bx + 6, by - 1, '// //', 'BaDashTimber')
         put_y(bx,     by,     '+===========+', 'BaDashLantern')

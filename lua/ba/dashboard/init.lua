@@ -90,6 +90,9 @@ local state = {
   frame_inner = nil, ---@type BA.dashboard.WeatherBounds?
   saved_winhl = {}, ---@type table<integer, string>
   saved_fillchars = {}, ---@type table<integer, string>
+  saved_laststatus = nil, ---@type integer?
+  saved_cmdheight = nil, ---@type integer?
+  chrome_guard = false,
   timer = nil, ---@type uv.uv_timer_t?
   frame_idx = 1,
   layer_runtime = nil, ---@type table<string, { idx: integer, due: integer }>?,
@@ -1203,6 +1206,82 @@ local function apply_winhighlight(win)
   vim.wo[win].fillchars = 'eob: '
 end
 
+--- True when the current tabpage contains only non-floating snacks_dashboard window(s).
+--- (Floating pickers/popups on top of the startup dashboard do not count as normal windows.)
+---@return boolean
+local function is_only_nonfloating_dashboard()
+  local found = false
+  for _, w in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+    if vim.api.nvim_win_is_valid(w) then
+      local cfg = vim.api.nvim_win_get_config(w)
+      if not cfg or (cfg.relative or '') == '' then
+        local b = vim.api.nvim_win_get_buf(w)
+        if not vim.api.nvim_buf_is_valid(b) or vim.bo[b].filetype ~= 'snacks_dashboard' then
+          return false
+        end
+        found = true
+      end
+    end
+  end
+  return found
+end
+
+--- Hide global statusline & cmdheight while the startup dashboard occupies the main
+--- non-floating window so Frame 1 launches at full terminal height with zero bottom bar
+--- and zero post-VeryLazy resize/jump when noice.nvim / lualine.nvim finish loading.
+local function sync_chrome_for_dashboard()
+  if state.chrome_guard then
+    return
+  end
+  if is_only_nonfloating_dashboard() then
+    local cur_ls = vim.o.laststatus
+    if cur_ls ~= 0 then
+      if state.saved_laststatus == nil then
+        state.saved_laststatus = cur_ls
+      end
+      state.chrome_guard = true
+      vim.o.laststatus = 0
+      state.chrome_guard = false
+    elseif state.saved_laststatus == nil then
+      local lualine_ls = vim.g.lualine_laststatus
+      if type(lualine_ls) == 'number' and lualine_ls > 0 then
+        state.saved_laststatus = lualine_ls
+      end
+    end
+
+    local cur_ch = vim.o.cmdheight
+    if cur_ch ~= 0 then
+      if state.saved_cmdheight == nil then
+        state.saved_cmdheight = cur_ch
+      end
+      state.chrome_guard = true
+      vim.o.cmdheight = 0
+      state.chrome_guard = false
+    end
+  else
+    if state.saved_laststatus ~= nil then
+      local target_ls = state.saved_laststatus
+      state.saved_laststatus = nil
+      if vim.o.laststatus == 0 then
+        state.chrome_guard = true
+        vim.o.laststatus = target_ls
+        state.chrome_guard = false
+        pcall(vim.cmd, 'redrawstatus')
+      end
+    end
+    if state.saved_cmdheight ~= nil then
+      local target_ch = state.saved_cmdheight
+      state.saved_cmdheight = nil
+      -- If noice.nvim is loaded, it owns cmdheight = 0 via ext_messages; only restore otherwise.
+      if not package.loaded['noice'] and vim.o.cmdheight == 0 then
+        state.chrome_guard = true
+        vim.o.cmdheight = target_ch
+        state.chrome_guard = false
+      end
+    end
+  end
+end
+
 ---@param win integer
 local function restore_winhighlight(win)
   if not win then
@@ -1285,7 +1364,7 @@ function M.setup(opts)
   })
 
   -- Ensure normal buffers opened in the dashboard window never inherit BaDash* winhighlight
-  vim.api.nvim_create_autocmd({ 'BufWinEnter', 'WinEnter' }, {
+  vim.api.nvim_create_autocmd({ 'BufWinEnter', 'WinEnter', 'TabEnter' }, {
     group = group,
     callback = function(ev)
       local win = vim.api.nvim_get_current_win()
@@ -1294,6 +1373,64 @@ function M.setup(opts)
       else
         restore_winhighlight(win)
       end
+      sync_chrome_for_dashboard()
+    end,
+  })
+
+  local function enforce_dashboard_chrome(sync_now)
+    if state.chrome_guard then
+      return
+    end
+    local function apply()
+      if not is_only_nonfloating_dashboard() then
+        return
+      end
+      if vim.o.laststatus == 0 and vim.o.cmdheight == 0 then
+        return
+      end
+      local dash = resolve_active_dashboard(state.dash)
+      sync_chrome_for_dashboard()
+      if dash and dash.update and dash.win and vim.api.nvim_win_is_valid(dash.win) then
+        local new_h = vim.api.nvim_win_get_height(dash.win)
+        local rendered_h = dash._size and dash._size.height or nil
+        if rendered_h ~= new_h then
+          pcall(dash.update, dash)
+        end
+      end
+    end
+    if sync_now then
+      apply()
+    else
+      vim.schedule(apply)
+    end
+  end
+
+  -- Keep statusline/cmdheight hidden if a lazy-loaded plugin (e.g. lualine on VeryLazy)
+  -- restores vim.o.laststatus while the startup non-floating dashboard is still active.
+  -- Run synchronously on LazyLoad (after plugin setup has completed) so no intermediate
+  -- frame with a bottom bar is ever painted; keep deferred fallback for OptionSet/VeryLazy.
+  vim.api.nvim_create_autocmd('User', {
+    group = group,
+    pattern = 'LazyLoad',
+    callback = function(ev)
+      if ev.data == 'noice.nvim' then
+        state.saved_cmdheight = nil
+      end
+      enforce_dashboard_chrome(true)
+    end,
+  })
+  vim.api.nvim_create_autocmd('OptionSet', {
+    group = group,
+    pattern = 'laststatus',
+    callback = function()
+      enforce_dashboard_chrome(false)
+    end,
+  })
+  vim.api.nvim_create_autocmd('User', {
+    group = group,
+    pattern = 'VeryLazy',
+    callback = function()
+      enforce_dashboard_chrome(false)
     end,
   })
 
@@ -1301,6 +1438,8 @@ function M.setup(opts)
     group = group,
     pattern = 'SnacksDashboardUpdatePre',
     callback = function()
+      -- Hide chrome BEFORE Snacks computes self._size and lays out Frame 1
+      sync_chrome_for_dashboard()
       M.stop_animation()
       backdrop.stop()
       weather.stop()
@@ -1321,6 +1460,7 @@ function M.setup(opts)
       state.dash = dash
       M.apply_highlights(M.current())
       apply_winhighlight(dash.win)
+      sync_chrome_for_dashboard()
       bind_in_place_keymaps(dash.buf)
       render_outer_frame(dash)
       start_backdrop()
@@ -1353,6 +1493,9 @@ function M.setup(opts)
       state.art_pos = nil
       state.art_start_col = nil
       state.frame_inner = nil
+      vim.schedule(function()
+        sync_chrome_for_dashboard()
+      end)
     end,
   })
 end

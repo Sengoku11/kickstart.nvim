@@ -115,9 +115,9 @@ local runtime = {
 local function layer_duration(layer, idx)
   local iv = layer.interval_ms
   if type(iv) == 'table' then
-    return math.max(150, iv[((idx - 1) % #iv) + 1] or 1500)
+    return math.max(80, iv[((idx - 1) % #iv) + 1] or 1500)
   end
-  return math.max(150, iv or 1500)
+  return math.max(80, iv or 1500)
 end
 
 --- Measure the bounding box of dashboard content in 1-indexed canvas coordinates
@@ -300,7 +300,7 @@ function M.start(dash, spec, bounds, animate)
 
   runtime.buf = dash.buf
   local mask = compute_menu_mask(dash.buf, clamped, spec.mask_pad_x or 3, spec.mask_pad_y or 1)
-  local ctx = { width = cw, height = ch, mask = mask }
+  local ctx = { width = cw, height = ch, mask = mask, live = true }
 
   local function collect_vals(rt_map)
     local vals = {}
@@ -381,9 +381,17 @@ function M.start(dash, spec, bounds, animate)
         for name, layer in pairs(spec.layers) do
           local rt = runtime.layer_runtime[name]
           if rt and t >= rt.due then
-            rt.idx = (rt.idx % #layer.states) + 1
-            rt.due = t + layer_duration(layer, rt.idx)
-            changed = true
+            if layer.hold_last and rt.idx >= #layer.states then
+              rt.due = math.huge
+            else
+              rt.idx = (rt.idx % #layer.states) + 1
+              if layer.hold_last and rt.idx >= #layer.states then
+                rt.due = math.huge
+              else
+                rt.due = t + layer_duration(layer, rt.idx)
+              end
+              changed = true
+            end
           end
         end
         if changed then

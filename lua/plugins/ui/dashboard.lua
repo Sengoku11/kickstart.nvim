@@ -22,7 +22,7 @@ return {
       dash_theme.setup {
         mode = 'default',    -- 'default' | 'random' | 'sequence' (draws from `active_set`)
         active_set = 'full', -- 'full' | 'minimal' | 'all' | custom set name | { 'set1', 'set2' }
-        default_theme = 'full/gto',
+        default_theme = 'full/gto_highway',
         sets = {
           -- Fullscreen canvas themes (default set)
           full = {
@@ -32,6 +32,7 @@ return {
             'full/ghibli',
             'full/spirited_away',
             'full/gto',
+            'full/gto_highway',
             'full/doomer_winter',
             'full/cowboy_bebop',
             'full/kyoto_sakura',

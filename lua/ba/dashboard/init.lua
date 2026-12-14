@@ -361,12 +361,25 @@ function M.winhighlight()
 end
 
 ---@param theme BA.dashboard.Theme
-function M.apply_highlights(theme)
+---@param overrides? table<string, BA.dashboard.HlSpec>
+function M.apply_highlights(theme, overrides)
   if not theme or type(theme.palette) ~= 'table' then
     return
   end
   local low_color = is_low_color_term()
-  local bg_spec = theme.palette.Normal or {}
+  local function merged_spec(key)
+    local base = theme.palette[key]
+    local ov = overrides and overrides[key]
+    if not ov then
+      return base
+    end
+    if not base then
+      return ov
+    end
+    return vim.tbl_extend('force', base, ov)
+  end
+
+  local bg_spec = merged_spec 'Normal' or {}
   local default_bg = bg_spec.bg
   local default_ctermbg = low_color and bg_spec.cterm16_bg or bg_spec.ctermbg
 
@@ -381,7 +394,7 @@ function M.apply_highlights(theme)
   vim.api.nvim_set_hl(hl_ns, 'EndOfBuffer', eob_hl)
 
   for key, group in pairs(HL_MAP) do
-    local spec = theme.palette[key]
+    local spec = merged_spec(key)
     if spec then
       local hl = {
         fg = spec.fg,
@@ -403,19 +416,51 @@ function M.apply_highlights(theme)
   end
 
   -- Allow themes to define extra surface/shading highlight groups (e.g. Fitolamp, KimonoIndigo -> BaDash*)
-  for key, spec in pairs(theme.palette) do
-    if not HL_MAP[key] and type(spec) == 'table' then
-      local hl = {
-        fg = spec.fg,
-        bg = spec.bg or default_bg,
-        bold = spec.bold,
-        italic = spec.italic,
-        underline = spec.underline,
-        ctermfg = low_color and (spec.cterm16_fg or spec.ctermfg) or spec.ctermfg,
-        ctermbg = low_color and (spec.cterm16_bg or default_ctermbg) or (spec.ctermbg or default_ctermbg),
-      }
-      vim.api.nvim_set_hl(hl_ns, 'BaDash' .. key, hl)
+  for key, _ in pairs(theme.palette) do
+    if not HL_MAP[key] then
+      local spec = merged_spec(key)
+      if type(spec) == 'table' then
+        local hl = {
+          fg = spec.fg,
+          bg = spec.bg or default_bg,
+          bold = spec.bold,
+          italic = spec.italic,
+          underline = spec.underline,
+          ctermfg = low_color and (spec.cterm16_fg or spec.ctermfg) or spec.ctermfg,
+          ctermbg = low_color and (spec.cterm16_bg or default_ctermbg) or (spec.ctermbg or default_ctermbg),
+        }
+        vim.api.nvim_set_hl(hl_ns, 'BaDash' .. key, hl)
+      end
     end
+  end
+end
+
+--- Update window-private dashboard highlights dynamically (e.g. sunset darkening) only if `theme_id` is active
+---@param theme_id string
+---@param overrides? table<string, BA.dashboard.HlSpec>
+function M.update_theme_highlights(theme_id, overrides)
+  if not (state.theme and state.theme.id == theme_id) then
+    return
+  end
+  M.apply_highlights(state.theme, overrides)
+
+  -- Mark the entire dashboard window dirty (including top/bottom frames & untouched sky rows)
+  -- so frames, menu, and backdrop repaint together in the exact same atomic TUI flush.
+  local wins = {}
+  if state.dash and state.dash.win and vim.api.nvim_win_is_valid(state.dash.win) then
+    wins[state.dash.win] = true
+  end
+  for win in pairs(state.hl_ns_wins) do
+    if vim.api.nvim_win_is_valid(win) then
+      wins[win] = true
+    end
+  end
+  if vim.api.nvim__redraw then
+    for win in pairs(wins) do
+      pcall(vim.api.nvim__redraw, { win = win, valid = false, flush = false })
+    end
+  else
+    pcall(vim.cmd.redraw)
   end
 end
 

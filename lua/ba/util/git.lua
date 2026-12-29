@@ -290,7 +290,8 @@ local function collect_changed_files(root)
   end
 
   -- 1. Unstaged working-tree changes on disk (excluding deleted files).
-  local diff_res = vim.system({ 'git', '-C', root, 'diff', '--name-only', '-z', '--diff-filter=d' }, { text = false }):wait()
+  local diff_res = vim.system({ 'git', '-C', root, 'diff', '--name-only', '-z', '--diff-filter=d' }, { text = false })
+      :wait()
   if diff_res.code == 0 and type(diff_res.stdout) == 'string' and diff_res.stdout ~= '' then
     for _, rel in ipairs(vim.split(diff_res.stdout, '\0', { plain = true, trimempty = true })) do
       add(root .. '/' .. rel)
@@ -379,6 +380,97 @@ local function target_editor_window()
   return cur
 end
 
+local preview_restore_group = vim.api.nvim_create_augroup('GitCrossFilePreviewRestore', { clear = true })
+
+---@param bufnr number
+---@return 'popup'|'inline'|nil
+local function active_hunk_preview_mode(bufnr)
+  local ok_popup, Popup = pcall(require, 'gitsigns.popup')
+  if ok_popup and type(Popup.is_open) == 'function' and Popup.is_open 'hunk' ~= nil then
+    return 'popup'
+  end
+  local ok_preview, Preview = pcall(require, 'gitsigns.actions.preview')
+  if ok_preview and type(Preview.has_preview_inline) == 'function' and Preview.has_preview_inline(bufnr) then
+    return 'inline'
+  end
+  return nil
+end
+
+---@param mode 'popup'|'inline'|nil
+---@param buf number
+---@param win number
+---@param line number
+local function restore_hunk_preview(mode, buf, win, line)
+  vim.api.nvim_clear_autocmds { group = preview_restore_group }
+  if not mode then
+    return
+  end
+
+  local function open_preview()
+    if not (vim.api.nvim_buf_is_valid(buf) and vim.api.nvim_win_is_valid(win)) then
+      return
+    end
+    if vim.api.nvim_get_current_win() ~= win or vim.api.nvim_get_current_buf() ~= buf then
+      return
+    end
+    if vim.api.nvim_win_get_cursor(win)[1] ~= line then
+      return
+    end
+    local ok_gs, gitsigns = pcall(require, 'gitsigns')
+    if not ok_gs then
+      return
+    end
+    if mode == 'popup' then
+      local ok_popup, Popup = pcall(require, 'gitsigns.popup')
+      if ok_popup and type(Popup.close) == 'function' then
+        pcall(Popup.close, 'hunk')
+      end
+      gitsigns.preview_hunk()
+    elseif mode == 'inline' then
+      gitsigns.preview_hunk_inline()
+    end
+  end
+
+  local function has_hunks()
+    local ok_gs, gitsigns = pcall(require, 'gitsigns')
+    if not ok_gs or type(gitsigns.get_hunks) ~= 'function' then
+      return false
+    end
+    local ok_h, hunks = pcall(gitsigns.get_hunks, buf)
+    return ok_h and hunks ~= nil and #hunks > 0
+  end
+
+  if has_hunks() then
+    -- Defer past the pending CursorMoved triggered by the buffer/cursor jump,
+    -- otherwise gitsigns' own CursorMoved autocmd immediately clears the inline preview.
+    vim.defer_fn(open_preview, 15)
+    return
+  end
+
+  -- Newly opened buffer: wait for gitsigns to finish attaching & computing hunks,
+  -- and cancel if the user leaves or enters insert mode before it arrives.
+  -- (open_preview itself verifies cursor is still on `line`.)
+  vim.api.nvim_create_autocmd({ 'BufLeave', 'InsertEnter' }, {
+    group = preview_restore_group,
+    buffer = buf,
+    once = true,
+    callback = function()
+      vim.api.nvim_clear_autocmds { group = preview_restore_group }
+    end,
+  })
+
+  vim.api.nvim_create_autocmd('User', {
+    group = preview_restore_group,
+    pattern = 'GitSignsUpdate',
+    callback = function(ev)
+      if ev.data and ev.data.buffer == buf and has_hunks() then
+        vim.api.nvim_clear_autocmds { group = preview_restore_group }
+        vim.defer_fn(open_preview, 15)
+      end
+    end,
+  })
+end
+
 ---@param direction 'next'|'prev'
 function M.nav_hunk_across_files(direction)
   if vim.wo.diff then
@@ -387,6 +479,7 @@ function M.nav_hunk_across_files(direction)
   end
 
   local cur_buf = vim.api.nvim_get_current_buf()
+  local preview_mode = active_hunk_preview_mode(cur_buf)
   if has_in_buffer_hunk(cur_buf, direction) then
     require('gitsigns').nav_hunk(direction, { wrap = false })
     return
@@ -394,7 +487,7 @@ function M.nav_hunk_across_files(direction)
 
   local cur_name = vim.api.nvim_buf_get_name(cur_buf)
   local search_dir = (cur_name ~= '' and vim.bo[cur_buf].buftype == '' and vim.fs.dirname(cur_name))
-    or ((vim.uv and vim.uv.cwd and vim.uv.cwd()) or vim.fn.getcwd())
+      or ((vim.uv and vim.uv.cwd and vim.uv.cwd()) or vim.fn.getcwd())
   local root = git_toplevel(search_dir)
   if not root then
     vim.api.nvim_echo({ { 'Not inside a git repository.', 'WarningMsg' } }, false, {})
@@ -485,6 +578,13 @@ function M.nav_hunk_across_files(direction)
 
   vim.cmd "normal! m'"
 
+  if preview_mode == 'popup' then
+    local ok_popup, Popup = pcall(require, 'gitsigns.popup')
+    if ok_popup and type(Popup.close) == 'function' then
+      pcall(Popup.close, 'hunk')
+    end
+  end
+
   local buf = vim.fn.bufadd(target_file)
   vim.bo[buf].buflisted = true
   if vim.api.nvim_get_current_buf() ~= buf then
@@ -504,6 +604,8 @@ function M.nav_hunk_across_files(direction)
       end
     end)
   end
+
+  restore_hunk_preview(preview_mode, buf, target_win, clamped_line)
 
   local rel = target_file:sub(1, #root + 1) == (root .. '/') and target_file:sub(#root + 2) or target_file
   vim.api.nvim_echo({ { string.format('Git change [%d/%d] %s', target_idx, #files, rel), 'MoreMsg' } }, false, {})

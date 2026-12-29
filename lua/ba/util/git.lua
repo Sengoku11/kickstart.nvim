@@ -223,4 +223,350 @@ function M.diff_with_blame_commit()
     vim.log.levels.INFO)
 end
 
+---@param dir string
+---@return string|nil
+local function git_toplevel(dir)
+  if not dir or dir == '' then
+    return nil
+  end
+  local out = vim.fn.systemlist { 'git', '-C', dir, 'rev-parse', '--show-toplevel' }
+  if vim.v.shell_error ~= 0 or not out[1] or out[1] == '' then
+    return nil
+  end
+  return vim.fs.normalize(out[1])
+end
+
+---@param bufnr number
+---@param direction 'next'|'prev'
+---@return boolean
+local function has_in_buffer_hunk(bufnr, direction)
+  local ok_gs, gitsigns = pcall(require, 'gitsigns')
+  if not ok_gs or type(gitsigns.get_hunks) ~= 'function' then
+    return false
+  end
+  local hunks = gitsigns.get_hunks(bufnr)
+  if not hunks or #hunks == 0 then
+    return false
+  end
+
+  local cur_line = vim.api.nvim_win_get_cursor(0)[1]
+  local line_count = vim.api.nvim_buf_line_count(bufnr)
+
+  local ok_hunks, Hunks = pcall(require, 'gitsigns.hunks')
+  if ok_hunks and type(Hunks.find_nearest_hunk) == 'function' then
+    local ok_find, idx = pcall(Hunks.find_nearest_hunk, cur_line, hunks, direction, false, line_count)
+    if ok_find then
+      return idx ~= nil
+    end
+  end
+
+  for _, h in ipairs(hunks) do
+    local start_line = math.max(1, math.min(h.added.start, line_count))
+    local end_line = h.added.count > 0 and math.min(h.added.start + h.added.count - 1, line_count) or start_line
+    if direction == 'next' and start_line > cur_line then
+      return true
+    elseif direction == 'prev' and end_line < cur_line then
+      return true
+    end
+  end
+  return false
+end
+
+---@param root string
+---@return string[]
+local function collect_changed_files(root)
+  local seen = {}
+  local files = {}
+
+  local function add(path)
+    if type(path) ~= 'string' or path == '' then
+      return
+    end
+    local norm = vim.fs.normalize(path)
+    if not seen[norm] and vim.fn.filereadable(norm) == 1 then
+      seen[norm] = true
+      files[#files + 1] = norm
+    end
+  end
+
+  -- 1. Unstaged working-tree changes on disk (excluding deleted files).
+  local diff_res = vim.system({ 'git', '-C', root, 'diff', '--name-only', '-z', '--diff-filter=d' }, { text = false }):wait()
+  if diff_res.code == 0 and type(diff_res.stdout) == 'string' and diff_res.stdout ~= '' then
+    for _, rel in ipairs(vim.split(diff_res.stdout, '\0', { plain = true, trimempty = true })) do
+      add(root .. '/' .. rel)
+    end
+  end
+
+  -- 2. Loaded buffers inside this repo with unsaved gitsigns hunks.
+  local ok_gs, gitsigns = pcall(require, 'gitsigns')
+  if ok_gs and type(gitsigns.get_hunks) == 'function' then
+    local root_prefix = root .. '/'
+    for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+      if vim.api.nvim_buf_is_loaded(buf) and vim.bo[buf].buftype == '' then
+        local name = vim.api.nvim_buf_get_name(buf)
+        if name ~= '' then
+          local norm = vim.fs.normalize(name)
+          if norm:sub(1, #root_prefix) == root_prefix then
+            local ok_h, hunks = pcall(gitsigns.get_hunks, buf)
+            if ok_h and hunks and #hunks > 0 then
+              add(norm)
+            end
+          end
+        end
+      end
+    end
+  end
+
+  table.sort(files)
+  return files
+end
+
+---@param root string
+---@param file string
+---@param direction 'next'|'prev'
+---@return number|nil
+local function find_target_hunk_line(root, file, direction)
+  local ok_gs, gitsigns = pcall(require, 'gitsigns')
+  if ok_gs and type(gitsigns.get_hunks) == 'function' then
+    local existing = vim.fn.bufnr(file)
+    if existing ~= -1 and vim.api.nvim_buf_is_loaded(existing) then
+      local ok_h, hunks = pcall(gitsigns.get_hunks, existing)
+      if ok_h and hunks and #hunks > 0 then
+        local hunk = direction == 'next' and hunks[1] or hunks[#hunks]
+        local line = direction == 'next' and hunk.added.start or (hunk.vend or hunk.added.start)
+        return math.max(1, line)
+      end
+    end
+  end
+
+  local diff_lines = vim.fn.systemlist { 'git', '-C', root, 'diff', '-U0', '--no-color', '--', file }
+  if vim.v.shell_error ~= 0 or #diff_lines == 0 then
+    return nil
+  end
+
+  local starts = {}
+  for _, line in ipairs(diff_lines) do
+    local plus_start, plus_count = line:match '^@@ %-%d+,?%d* %+(%d+),?(%d*) @@'
+    if plus_start then
+      local s = tonumber(plus_start) or 1
+      local c = tonumber(plus_count) or 1
+      local target = direction == 'next' and s or (c > 0 and (s + c - 1) or s)
+      starts[#starts + 1] = math.max(1, target)
+    end
+  end
+
+  if #starts == 0 then
+    return nil
+  end
+  return direction == 'next' and starts[1] or starts[#starts]
+end
+
+---@return number
+local function target_editor_window()
+  local cur = vim.api.nvim_get_current_win()
+  local cur_cfg = vim.api.nvim_win_get_config(cur)
+  local cur_bt = vim.bo[vim.api.nvim_win_get_buf(cur)].buftype
+  if cur_cfg.relative == '' and cur_bt == '' then
+    return cur
+  end
+  for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+    local cfg = vim.api.nvim_win_get_config(win)
+    local bt = vim.bo[vim.api.nvim_win_get_buf(win)].buftype
+    if cfg.relative == '' and bt == '' then
+      return win
+    end
+  end
+  return cur
+end
+
+---@param direction 'next'|'prev'
+function M.nav_hunk_across_files(direction)
+  if vim.wo.diff then
+    vim.cmd.normal { direction == 'next' and ']c' or '[c', bang = true }
+    return
+  end
+
+  local cur_buf = vim.api.nvim_get_current_buf()
+  if has_in_buffer_hunk(cur_buf, direction) then
+    require('gitsigns').nav_hunk(direction, { wrap = false })
+    return
+  end
+
+  local cur_name = vim.api.nvim_buf_get_name(cur_buf)
+  local search_dir = (cur_name ~= '' and vim.bo[cur_buf].buftype == '' and vim.fs.dirname(cur_name))
+    or ((vim.uv and vim.uv.cwd and vim.uv.cwd()) or vim.fn.getcwd())
+  local root = git_toplevel(search_dir)
+  if not root then
+    vim.api.nvim_echo({ { 'Not inside a git repository.', 'WarningMsg' } }, false, {})
+    return
+  end
+
+  local files = collect_changed_files(root)
+  if #files == 0 then
+    local staged = vim.fn.systemlist { 'git', '-C', root, 'diff', '--cached', '--name-only' }
+    if vim.v.shell_error == 0 and #staged > 0 then
+      vim.api.nvim_echo({
+        { string.format('No unstaged git changes (%d staged file%s).', #staged, #staged == 1 and '' or 's'), 'WarningMsg' },
+      }, false, {})
+    else
+      vim.api.nvim_echo({ { 'No git changes in repository.', 'WarningMsg' } }, false, {})
+    end
+    return
+  end
+
+  local cur_file = (cur_name ~= '' and vim.bo[cur_buf].buftype == '') and vim.fs.normalize(cur_name) or nil
+  local cur_idx = nil
+  if cur_file then
+    for i, f in ipairs(files) do
+      if f == cur_file then
+        cur_idx = i
+        break
+      end
+    end
+  end
+
+  -- Only one changed file and it's the current buffer: wrap within this file.
+  if #files == 1 and cur_idx == 1 then
+    local ok_gs, gitsigns = pcall(require, 'gitsigns')
+    if ok_gs then
+      gitsigns.nav_hunk(direction == 'next' and 'first' or 'last', { wrap = true })
+    end
+    return
+  end
+
+  local step = direction == 'next' and 1 or -1
+  local start_idx
+  if cur_idx then
+    start_idx = ((cur_idx - 1 + step) % #files) + 1
+  elseif cur_file then
+    -- Current file is clean: pick the nearest changed file in the requested direction.
+    if direction == 'next' then
+      start_idx = 1
+      for i, f in ipairs(files) do
+        if f > cur_file then
+          start_idx = i
+          break
+        end
+      end
+    else
+      start_idx = #files
+      for i = #files, 1, -1 do
+        if files[i] < cur_file then
+          start_idx = i
+          break
+        end
+      end
+    end
+  else
+    start_idx = direction == 'next' and 1 or #files
+  end
+
+  local target_file, target_line, target_idx
+  local idx = start_idx
+  for _ = 1, #files do
+    local candidate = files[idx]
+    local line = find_target_hunk_line(root, candidate, direction)
+    if line then
+      target_file, target_line, target_idx = candidate, line, idx
+      break
+    end
+    idx = ((idx - 1 + step) % #files) + 1
+  end
+
+  if not target_file or not target_line then
+    vim.api.nvim_echo({ { 'No navigable text git hunks found.', 'WarningMsg' } }, false, {})
+    return
+  end
+
+  local win = target_editor_window()
+  if win ~= vim.api.nvim_get_current_win() and vim.api.nvim_win_is_valid(win) then
+    vim.api.nvim_set_current_win(win)
+  end
+
+  vim.cmd "normal! m'"
+
+  local buf = vim.fn.bufadd(target_file)
+  vim.bo[buf].buflisted = true
+  if vim.api.nvim_get_current_buf() ~= buf then
+    vim.cmd('buffer ' .. buf)
+  end
+
+  local line_count = math.max(1, vim.api.nvim_buf_line_count(buf))
+  local clamped_line = math.max(1, math.min(target_line, line_count))
+  local target_win = vim.api.nvim_get_current_win()
+  vim.api.nvim_win_set_cursor(target_win, { clamped_line, 0 })
+  vim.cmd 'normal! ^zzzv'
+
+  if vim.wo[target_win].foldmethod == 'expr' then
+    vim.schedule(function()
+      if vim.api.nvim_win_is_valid(target_win) and vim.wo[target_win].foldmethod == 'expr' then
+        vim.wo[target_win].foldmethod = 'expr'
+      end
+    end)
+  end
+
+  local rel = target_file:sub(1, #root + 1) == (root .. '/') and target_file:sub(#root + 2) or target_file
+  vim.api.nvim_echo({ { string.format('Git change [%d/%d] %s', target_idx, #files, rel), 'MoreMsg' } }, false, {})
+end
+
+local skip_cross_file_fts = {
+  gitcommit = true,
+  gitrebase = true,
+  git = true,
+  fugitive = true,
+  fugitiveblame = true,
+  trouble = true,
+  Trouble = true,
+  lazy = true,
+  help = true,
+  qf = true,
+}
+
+---@param buf number
+---@return boolean
+local function should_bind_cross_file_nav(buf)
+  if not vim.api.nvim_buf_is_valid(buf) or vim.bo[buf].buftype ~= '' then
+    return false
+  end
+  local ft = vim.bo[buf].filetype
+  if skip_cross_file_fts[ft] or ft:match '^commitpad' then
+    return false
+  end
+  for _, win in ipairs(vim.fn.win_findbuf(buf)) do
+    if vim.api.nvim_win_is_valid(win) and vim.api.nvim_win_get_config(win).relative ~= '' then
+      return false
+    end
+  end
+  return true
+end
+
+---@param buf? number
+function M.map_cross_file_nav(buf)
+  local base_opts = buf and { buffer = buf, silent = true } or { silent = true }
+  vim.keymap.set('n', ']]', function()
+    M.nav_hunk_across_files 'next'
+  end, vim.tbl_extend('force', base_opts, { desc = 'Next git change (across files)' }))
+  vim.keymap.set('n', '[[', function()
+    M.nav_hunk_across_files 'prev'
+  end, vim.tbl_extend('force', base_opts, { desc = 'Prev git change (across files)' }))
+end
+
+-- Global fallback so ]] / [[ work even in clean or unattached buffers.
+M.map_cross_file_nav()
+
+-- Prioritize ]] / [[ over built-in ftplugin section jumps (rust, markdown, python, vim, etc.)
+-- on normal file buffers while leaving special UI buffers (commitpad, fugitive, trouble, lazy) intact.
+vim.api.nvim_create_autocmd('FileType', {
+  group = aug,
+  callback = function(ev)
+    local buf = ev.buf
+    vim.schedule(function()
+      if should_bind_cross_file_nav(buf) then
+        M.map_cross_file_nav(buf)
+      end
+    end)
+  end,
+  desc = 'Prioritize cross-file git change jumps on ]] / [[',
+})
+
 return M

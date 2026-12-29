@@ -111,6 +111,8 @@ return {
           end
         end, { desc = 'Jump to previous git change' })
 
+        BA.util.git.map_cross_file_nav(bufnr)
+
         -- Actions
         -- visual mode
         map('x', '<leader>hs', function()
